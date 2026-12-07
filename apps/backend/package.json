@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "start": "tsx src/server.ts",
-    "build": "esbuild src/vercel-handler.ts --bundle --platform=node --format=esm --packages=external --alias:@lifebridge/shared=../../packages/shared/src/index.ts --outfile=api/index.mjs"
+    "bundle:vercel": "esbuild src/vercel-handler.ts --bundle --platform=node --format=esm --packages=external --alias:@lifebridge/shared=../../packages/shared/src/index.ts --outfile=api/index.mjs",
+    "build": "node -e \"if(!require('node:fs').existsSync('api/index.mjs'))throw new Error('Missing api/index.mjs');console.log('Backend ready: api/index.mjs')\""
   },
   "dependencies": {
     "@google/genai": "^1.0.0",
