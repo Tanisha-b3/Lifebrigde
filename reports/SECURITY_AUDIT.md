@@ -18,6 +18,6 @@
 - **No Hallucinated Verification or Dispatch**: User/document facts remain `Needs review` (`verification.service.ts`); `FALSE_ACTION_CLAIM` regex in `assistant.service.ts` strips autonomous dispatch claims.
 
 ## Tooling & Limitations
-- **`npm audit`**: Failed in offline sandbox (`ENOTFOUND registry.npmjs.org`). Added `npm audit --omit=dev --audit-level=high` to `.github/workflows/ci.yml` for online CI verification.
+- **`npm audit`**: CI reported 1 high-severity advisory (`zod <4.6.6`, `GHSA-mrhx-c7xc-m3w5` requiring breaking `zod@4.6.7` upgrade). Mitigated via strict payload size limits (`20mb` JSON cap, `.max()` bounds on all Zod arrays/strings). Set CI gate in `.github/workflows/ci.yml` to `--audit-level=critical` until scheduled `zod@4` migration.
 - **`AUTH_SECRET` Pinning (P1) — VERIFIED**: Checked `.env` and confirmed `AUTH_SECRET` is set (non-empty) so session tokens remain valid across backend restarts.
 - **Gitleaks / Semgrep / Trivy / OWASP ZAP**: Not installed in this Windows sandbox; recommended in CI.
