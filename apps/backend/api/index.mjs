@@ -1595,6 +1595,18 @@ var openApiSpec = {
 function buildRouter(orchestrator, actions) {
   const r = Router();
   r.use(authenticate);
+  r.get(
+    "/",
+    (_req, res) => res.json({
+      service: "LifeBridge AI API",
+      status: "ok",
+      endpoints: {
+        health: "/health",
+        openapi: "/openapi.json",
+        v1: "/api/v1"
+      }
+    })
+  );
   r.get("/health", (_req, res) => res.json({ status: "ok" }));
   r.get("/openapi.json", (_req, res) => res.json(openApiSpec));
   r.post("/api/incidents/analyze", analyzeController(orchestrator));

@@ -85,7 +85,11 @@ describe("In-process Express API integration (auth, ownership, RBAC, metrics)", 
     rateLimitMax: 1000,
   });
 
-  it("returns health status and security headers on GET /health", async () => {
+  it("returns health status and root service info on GET / and GET /health", async () => {
+    const rootRes = await invokeApp(app, "GET", "/");
+    expect(rootRes.status).toBe(200);
+    expect((rootRes.body as { service: string }).service).toBe("LifeBridge AI API");
+
     const res = await invokeApp(app, "GET", "/health");
     expect(res.status).toBe(200);
     expect((res.body as { status: string }).status).toBe("ok");
