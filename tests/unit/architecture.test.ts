@@ -91,4 +91,28 @@ describe("Architecture & circular dependency checks", () => {
   it("has zero circular dependencies in apps/frontend/src", () => {
     expect(findCycles([path.join(ROOT, "apps/frontend/src")])).toEqual([]);
   });
+
+  it("has zero unreferenced source files in apps/backend/src and apps/frontend/src", () => {
+    const entrypoints = new Set(["server.ts", "vercel-handler.ts", "main.tsx"]);
+    const targets = [
+      ...collectTsFiles(path.join(ROOT, "apps/backend/src")),
+      ...collectTsFiles(path.join(ROOT, "apps/frontend/src")),
+    ];
+    const corpus = [
+      ...targets,
+      ...collectTsFiles(path.join(ROOT, "tests")),
+    ]
+      .map((f) => fs.readFileSync(f, "utf8"))
+      .join("\n");
+
+    const unreferenced = targets
+      .filter((f) => !entrypoints.has(path.basename(f)))
+      .filter((f) => {
+        const stem = path.basename(f).replace(/\.(ts|tsx)$/, "");
+        return !corpus.includes(stem);
+      })
+      .map((f) => path.relative(ROOT, f));
+
+    expect(unreferenced).toEqual([]);
+  });
 });

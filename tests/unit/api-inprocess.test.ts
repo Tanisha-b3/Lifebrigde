@@ -136,11 +136,20 @@ describe("In-process Express API integration (auth, ownership, RBAC, metrics)", 
     expect(incidentId).toMatch(/^LB-/);
     expect(incident.priority).toBe("urgent");
 
-    // Cross-user isolation: Rohan cannot view Meera's incident
+    // Cross-user isolation: Rohan cannot view Meera's incident or leak it via AI copilot
     const forbiddenGet = await invokeApp(app, "GET", `/api/v1/incidents/${incidentId}`, {
       headers: { authorization: `Bearer ${otherToken}` },
     });
     expect([403, 404]).toContain(forbiddenGet.status);
+
+    const forbiddenCopilot = await invokeApp(app, "POST", "/api/v1/ai/copilot", {
+      headers: { authorization: `Bearer ${otherToken}` },
+      body: {
+        messages: [{ role: "user", content: "Summarize this incident" }],
+        incidentId,
+      },
+    });
+    expect([403, 404]).toContain(forbiddenCopilot.status);
 
     // RBAC: Citizen cannot approve responder-only action, responder can
     const responderAction = incident.actions.find((a) => a.requiresRole === "responder") ?? incident.actions[0];

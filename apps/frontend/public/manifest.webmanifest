@@ -1,0 +1,16 @@
+{
+  "name": "LifeBridge AI",
+  "short_name": "LifeBridge",
+  "description": "Multimodal emergency intelligence platform turning real-world inputs into verified, human-controlled actions.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#081C2C",
+  "theme_color": "#081C2C",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

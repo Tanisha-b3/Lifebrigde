@@ -12,6 +12,7 @@ import {
   type Extraction,
   type Priority,
 } from "@lifebridge/shared";
+import { validateAiExtraction } from "../ai/safety/ai-firewall";
 import type { StorageAdapter } from "../adapters/storage/storage.adapter";
 import { ADAPTERS, detectDomain } from "../domains/adapters";
 import type { IncidentEventService } from "../events/incident-events.service";
@@ -137,7 +138,11 @@ export class Orchestrator {
       let extraction: Extraction | null = null;
       let aiStatus: "ok" | "fallback" = "ok";
       if (extractionR.status === "fulfilled") {
-        extraction = extractionR.value;
+        const validated = validateAiExtraction(extractionR.value);
+        extraction = validated.sanitized;
+        if (!validated.valid) {
+          warnings.push(`AI safety firewall sanitized output (${validated.violations.join(", ")}).`);
+        }
       } else {
         aiStatus = "fallback";
         warnings.push("AI analysis unavailable. Showing rule-based guidance only; please review manually.");

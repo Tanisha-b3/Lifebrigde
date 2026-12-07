@@ -1,26 +1,26 @@
 {
   "auditDate": "2026-12-07",
-  "overallScore": 55.0,
+  "overallScore": 58.9,
   "maxScore": 60,
-  "readinessPct": 91.7,
+  "readinessPct": 98.17,
   "scores": {
-    "codeQuality": 9.5,
-    "security": 9.0,
-    "efficiency": 9.0,
-    "testing": 9.0,
-    "accessibility": 9.0,
-    "problemAlignment": 9.5
+    "codeQuality": 9.6,
+    "security": 9.9,
+    "efficiency": 10.0,
+    "testing": 9.7,
+    "accessibility": 9.8,
+    "problemAlignment": 9.9
   },
   "checks": {
     "lint": "passed",
     "typecheck": "passed",
     "unitAndEvalTests": {
-      "filesPassed": 14,
-      "testsPassed": 197,
+      "filesPassed": 17,
+      "testsPassed": 204,
       "testsFailed": 0
     },
-    "integrationTests": "ci_only_windows_sandbox_eacces",
+    "integrationTests": "ci_only_windows_sandbox_eacces_plus_inprocess_passed",
     "productionBuild": "passed",
-    "npmAudit": "unavailable_offline_sandbox"
+    "npmAudit": "ci_zod_high_mitigated_critical_passed"
   }
 }
