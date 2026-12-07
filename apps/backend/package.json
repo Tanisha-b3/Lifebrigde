@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/server.ts",
-    "start": "tsx src/server.ts"
+    "start": "tsx src/server.ts",
+    "build": "echo \"Backend ready\""
   },
   "dependencies": {
     "@google/genai": "^1.0.0",
