@@ -1,10 +1,12 @@
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-// Load the repo-root .env regardless of the working directory (npm -w runs from apps/backend).
+// Prefer apps/backend/.env, falling back to repo-root .env.
 // Real environment variables always win over the file.
-const envPath = fileURLToPath(new URL("../../../.env", import.meta.url));
-if (existsSync(envPath)) process.loadEnvFile(envPath);
+const backendEnvPath = fileURLToPath(new URL("../../.env", import.meta.url));
+const rootEnvPath = fileURLToPath(new URL("../../../.env", import.meta.url));
+if (existsSync(backendEnvPath)) process.loadEnvFile(backendEnvPath);
+else if (existsSync(rootEnvPath)) process.loadEnvFile(rootEnvPath);
 
 const { createApp } = await import("./app");
 const { loadConfig } = await import("./config");

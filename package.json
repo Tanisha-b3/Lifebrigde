@@ -12,7 +12,7 @@
     "format": "prettier --write .",
     "test": "vitest run",
     "eval": "vitest run tests/ai-evaluation",
-    "build": "npm run build -w @lifebridge/frontend"
+    "build": "npm run build -w @lifebridge/frontend && node -e \"require('node:fs').cpSync('apps/frontend/dist','dist',{recursive:true,force:true})\""
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",
