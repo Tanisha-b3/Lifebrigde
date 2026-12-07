@@ -316,7 +316,10 @@ export async function approveActionOnlyApi(actionId: string) {
     body: JSON.stringify({}),
   });
   if (appRes.status === 404) throw new Error(GONE_MESSAGE);
-  if (!appRes.ok) throw new Error(`Approval failed (${appRes.status})`);
+  if (!appRes.ok) {
+    const body = await appRes.json().catch(() => ({}));
+    throw new Error(body?.message ?? `Approval failed (${appRes.status})`);
+  }
   return appRes.json();
 }
 
@@ -326,7 +329,10 @@ export async function executeActionOnlyApi(actionId: string) {
     headers: { authorization: getAuthHeader() },
   });
   if (execRes.status === 404) throw new Error(GONE_MESSAGE);
-  if (!execRes.ok) throw new Error(`Execution failed (${execRes.status})`);
+  if (!execRes.ok) {
+    const body = await execRes.json().catch(() => ({}));
+    throw new Error(body?.message ?? `Execution failed (${execRes.status})`);
+  }
   return execRes.json();
 }
 

@@ -258,6 +258,9 @@ function LifeBridgeWorkspace() {
         setActionError(`Your session expired — please sign in again to ${mode} actions.`);
         return;
       }
+      if (msg.includes("(409)") || /expired|approval/i.test(msg)) {
+        await qc.invalidateQueries({ queryKey: ["incidents"] });
+      }
       if (mode === "approve" && localFallbackIncidents.some((i) => i.id === incidentId)) {
         setLocalFallbackIncidents((prev) => applyLocalStatus(prev) ?? prev);
       } else {

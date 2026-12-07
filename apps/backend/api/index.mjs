@@ -308,17 +308,26 @@ var ActionLifecycleService = class {
   }
   async execute(actionId, principal, idempotencyKey) {
     const { incident, action, actor } = this.getOwnedAction(actionId, principal);
+    if (action.lifecycleStatus === "COMPLETED") {
+      return {
+        duplicate: true,
+        action,
+        result: { status: "COMPLETED", message: "Action already completed." }
+      };
+    }
     const key = idempotencyKey ?? `${incident.id}:${action.id}:v${action.version}`;
     const existing = this.repo.getExecution(key);
     if (existing) {
       return { duplicate: true, action, result: existing };
     }
     if (action.sensitive && action.lifecycleStatus !== "APPROVED") {
-      throw new InvalidStateTransitionError("Sensitive action requires human approval before execution");
+      action.status = "pending_approval";
+      throw new InvalidStateTransitionError("Sensitive action requires human approval before execution (409)");
     }
     if (action.expiresAt && new Date(action.expiresAt).getTime() < Date.now()) {
       action.lifecycleStatus = "EXPIRED";
-      throw new InvalidStateTransitionError("Approval has expired; please re-approve");
+      action.status = action.sensitive ? "pending_approval" : "recommended";
+      throw new InvalidStateTransitionError("Approval has expired; please re-approve (409)");
     }
     const adapter = ACTION_ADAPTERS.get(action.type);
     if (!adapter) {
