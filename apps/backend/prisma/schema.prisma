@@ -1,0 +1,200 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id               String     @id @default(cuid())
+  externalId       String     @unique
+  role             String     @default("citizen")
+  preferredLang    String     @default("en")
+  highContrast     Boolean    @default(false)
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+  incidents        Incident[]
+  consents         Consent[]
+  auditLogs        AuditLog[]
+}
+
+model Incident {
+  id               String        @id
+  userId           String
+  user             User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title            String
+  domain           String
+  category         String
+  status           String        @default("open")
+  priority         String
+  location         String?
+  locationConsent  Boolean       @default(false)
+  summary          String
+  detectedIntent   String?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  evidence         Evidence[]
+  analysisRuns     AnalysisRun[]
+  facts            Fact[]
+  contradictions   Contradiction[]
+  actions          Action[]
+  auditLogs        AuditLog[]
+
+  @@index([userId, createdAt(sort: Desc)], map: "idx_incidents_user_created")
+  @@index([status, priority], map: "idx_incidents_status_priority")
+}
+
+model Evidence {
+  id           String         @id @default(cuid())
+  incidentId   String
+  incident     Incident       @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+  kind         String
+  title        String
+  mimeType     String?
+  storageKey   String?
+  sizeBytes    Int?
+  transcript   String?
+  sourceLabel  String
+  dataStatus   String         @default("live")
+  createdAt    DateTime       @default(now())
+  factLinks    FactEvidence[]
+}
+
+model AnalysisRun {
+  id             String   @id @default(cuid())
+  incidentId     String
+  incident       Incident @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+  model          String
+  promptVersion  String
+  aiStatus       String
+  durationMs     Int
+  createdAt      DateTime @default(now())
+}
+
+model Fact {
+  id                   String         @id @default(cuid())
+  incidentId           String
+  incident             Incident       @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+  fact                 String
+  source               String
+  verificationStatus   String
+  independentlyVerified Boolean       @default(false)
+  requiresReview       Boolean        @default(true)
+  version              Int            @default(1)
+  userCorrected        Boolean        @default(false)
+  createdAt            DateTime       @default(now())
+  updatedAt            DateTime       @updatedAt
+  evidenceLinks        FactEvidence[]
+  verifications        Verification[]
+
+  @@index([incidentId], map: "idx_facts_incident")
+}
+
+model FactEvidence {
+  factId     String
+  evidenceId String
+  relation   String   @default("supports")
+  fact       Fact     @relation(fields: [factId], references: [id], onDelete: Cascade)
+  evidence   Evidence @relation(fields: [evidenceId], references: [id], onDelete: Cascade)
+
+  @@id([factId, evidenceId])
+}
+
+model Verification {
+  id          String   @id @default(cuid())
+  factId      String
+  fact        Fact     @relation(fields: [factId], references: [id], onDelete: Cascade)
+  status      String
+  authority   String
+  sourceUrl   String?
+  reason      String
+  checkedAt   DateTime @default(now())
+}
+
+model Contradiction {
+  id               String   @id @default(cuid())
+  incidentId       String
+  incident         Incident @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+  key              String
+  claimAValue      String
+  claimASource     String
+  claimBValue      String
+  claimBSource     String
+  resolutionStatus String   @default("unresolved")
+  resolvedNote     String?
+  resolvedBy       String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+model Action {
+  id           String            @id
+  incidentId   String
+  incident     Incident          @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+  type         String
+  priority     Int
+  reason       String
+  sensitive    Boolean
+  status       String
+  version      Int               @default(1)
+  payloadJson  String?
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+  approvals    ActionApproval[]
+  executions   ActionExecution[]
+
+  @@index([incidentId, status], map: "idx_actions_incident_status")
+}
+
+model ActionApproval {
+  id            String   @id @default(cuid())
+  actionId      String
+  action        Action   @relation(fields: [actionId], references: [id], onDelete: Cascade)
+  actorId       String
+  decision      String
+  actionVersion Int
+  reason        String?
+  expiresAt     DateTime?
+  createdAt     DateTime @default(now())
+}
+
+model ActionExecution {
+  id             String   @id @default(cuid())
+  actionId       String
+  action         Action   @relation(fields: [actionId], references: [id], onDelete: Cascade)
+  idempotencyKey String   @unique(map: "idx_action_idempotency")
+  status         String
+  message        String
+  createdAt      DateTime @default(now())
+}
+
+model AuditLog {
+  id         String    @id @default(cuid())
+  incidentId String?
+  incident   Incident? @relation(fields: [incidentId], references: [id], onDelete: SetNull)
+  userId     String?
+  user       User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  event      String
+  actor      String
+  detail     String
+  createdAt  DateTime  @default(now())
+}
+
+model OutboxEvent {
+  id          String    @id @default(cuid())
+  topic       String
+  payloadJson String
+  publishedAt DateTime?
+  createdAt   DateTime  @default(now())
+}
+
+model Consent {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      String
+  granted   Boolean
+  createdAt DateTime @default(now())
+}

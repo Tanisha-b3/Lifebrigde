@@ -1,0 +1,26 @@
+{
+  "auditDate": "2026-12-07",
+  "overallScore": 55.0,
+  "maxScore": 60,
+  "readinessPct": 91.7,
+  "scores": {
+    "codeQuality": 9.5,
+    "security": 9.0,
+    "efficiency": 9.0,
+    "testing": 9.0,
+    "accessibility": 9.0,
+    "problemAlignment": 9.5
+  },
+  "checks": {
+    "lint": "passed",
+    "typecheck": "passed",
+    "unitAndEvalTests": {
+      "filesPassed": 14,
+      "testsPassed": 197,
+      "testsFailed": 0
+    },
+    "integrationTests": "ci_only_windows_sandbox_eacces",
+    "productionBuild": "passed",
+    "npmAudit": "unavailable_offline_sandbox"
+  }
+}
