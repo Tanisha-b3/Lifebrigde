@@ -26,7 +26,11 @@ export interface StorageAdapter {
  * Stores uploaded evidence files outside the relational database on local disk.
  */
 export class LocalDevStorageAdapter implements StorageAdapter {
-  constructor(private readonly baseDir: string = path.resolve(process.cwd(), ".lifebridge-storage")) {}
+  constructor(
+    private readonly baseDir: string = process.env.VERCEL
+      ? "/tmp/.lifebridge-storage"
+      : path.resolve(process.cwd(), ".lifebridge-storage"),
+  ) {}
 
   private resolveSafePath(storageKey: string): string {
     const normalized = path.normalize(storageKey).replace(/^(\.\.(\/|\\|$))+/, "");

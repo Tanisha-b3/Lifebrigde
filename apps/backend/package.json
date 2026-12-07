@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "start": "tsx src/server.ts",
-    "build": "echo \"Backend ready\""
+    "build": "esbuild src/vercel-handler.ts --bundle --platform=node --format=esm --packages=external --alias:@lifebridge/shared=../../packages/shared/src/index.ts --outfile=api/index.mjs"
   },
   "dependencies": {
     "@google/genai": "^1.0.0",
