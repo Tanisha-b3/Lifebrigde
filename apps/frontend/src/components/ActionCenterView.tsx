@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
-import { CheckCircle2, ChevronDown, ChevronUp, Columns, RefreshCw, Table, Zap } from "lucide-react";
+import { CheckCircle2, ChevronDown, ChevronUp, Columns, Eye, RefreshCw, ShieldCheck, Table, X, Zap } from "lucide-react";
 import type { ActionExecutionStatus, IncidentRecord } from "../types/incident";
+import { useDialog } from "./incident/useDialog";
 
 interface ActionCenterViewProps {
   incidents: IncidentRecord[];
@@ -14,6 +15,7 @@ export function ActionCenterView({ incidents, onApproveAction, onExecuteAction }
   const [tab, setTab] = useState<TabKey>("attention");
   const [viewMode, setViewMode] = useState<"kanban" | "table">("kanban");
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [drawerActionId, setDrawerActionId] = useState<string | null>(null);
 
   const allActions = useMemo(
     () =>
@@ -132,15 +134,26 @@ export function ActionCenterView({ incidents, onApproveAction, onExecuteAction }
                     <div key={a.id} className="rounded-xl border border-[var(--lb-border)] bg-[var(--lb-bg)] p-3 space-y-2 hover:border-teal-200 transition-colors">
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-mono text-[10px] font-semibold text-brand">{a.incidentId}</span>
-                        <span
-                          className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                            a.priority === 1
-                              ? "bg-red-50 text-critical border border-red-200"
-                              : "bg-slate-100 text-[var(--lb-muted)] dark:bg-slate-800"
-                          }`}
-                        >
-                          P{a.priority}
-                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setDrawerActionId(a.id)}
+                            aria-label={`Review ${a.title}`}
+                            className="inline-flex items-center gap-1 rounded-md border border-[var(--lb-border)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--lb-muted)] hover:border-brand hover:text-brand"
+                          >
+                            <Eye className="h-3 w-3" aria-hidden="true" />
+                            <span>Review</span>
+                          </button>
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                              a.priority === 1
+                                ? "bg-red-50 text-critical border border-red-200"
+                                : "bg-slate-100 text-[var(--lb-muted)] dark:bg-slate-800"
+                            }`}
+                          >
+                            P{a.priority}
+                          </span>
+                        </div>
                       </div>
                       <div className="text-xs font-bold leading-snug">{a.title}</div>
                       <p className="text-[11px] text-[var(--lb-muted)] line-clamp-2">{a.reason}</p>
@@ -258,6 +271,135 @@ export function ActionCenterView({ incidents, onApproveAction, onExecuteAction }
           </div>
         </>
       )}
+      {drawerActionId && (() => {
+        const selected = allActions.find((a) => a.id === drawerActionId);
+        return selected ? (
+          <ActionReviewDrawer
+            action={selected}
+            onClose={() => setDrawerActionId(null)}
+            onApprove={() => {
+              onApproveAction(selected.incidentId, selected.id);
+              setDrawerActionId(null);
+            }}
+            onExecute={
+              onExecuteAction
+                ? () => {
+                    onExecuteAction(selected.incidentId, selected.id);
+                    setDrawerActionId(null);
+                  }
+                : undefined
+            }
+          />
+        ) : null;
+      })()}
+    </div>
+  );
+}
+
+function ActionReviewDrawer({
+  action,
+  onClose,
+  onApprove,
+  onExecute,
+}: {
+  action: IncidentRecord["actions"][number] & { incidentId: string; incidentTitle: string };
+  onClose: () => void;
+  onApprove: () => void;
+  onExecute?: () => void;
+}) {
+  const ref = useDialog<HTMLDivElement>(onClose);
+  return (
+    <div className="fixed inset-0 z-50 flex justify-end bg-slate-900/60 backdrop-blur-sm" onClick={onClose}>
+      <div
+        ref={ref}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="action-drawer-title"
+        className="h-full w-full max-w-md bg-[var(--lb-card)] border-l border-[var(--lb-border)] shadow-card overflow-y-auto flex flex-col"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="bg-[#081C2C] text-white px-5 py-4 flex items-center justify-between border-b border-[#13354D]">
+          <div>
+            <div className="font-mono text-[11px] text-[#2DD4BF]">
+              {action.incidentId} · P{action.priority}
+            </div>
+            <h2 id="action-drawer-title" className="text-sm font-bold">{action.title}</h2>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close review drawer"
+            className="p-1.5 rounded-lg text-[#94A3B8] hover:text-white hover:bg-white/10"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+
+        <div className="p-5 space-y-4 text-xs flex-1">
+          <div className="rounded-xl border border-[#BAE6FD] dark:border-[#1B4965] bg-[#E0F7FA]/45 dark:bg-[#0D2B3E]/50 p-3 flex items-start gap-2">
+            <ShieldCheck className="h-4 w-4 text-brand shrink-0 mt-0.5" aria-hidden="true" />
+            <p className="text-[var(--lb-muted)] leading-relaxed">
+              <strong>Prepared only:</strong> LifeBridge AI never dispatches emergency responders or places external calls automatically.
+            </p>
+          </div>
+
+          <div className="space-y-1">
+            <div className="font-bold text-[var(--lb-text)]">Rationale</div>
+            <p className="text-[var(--lb-muted)]">{action.reason}</p>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2.5">
+            <div className="rounded-xl border border-[var(--lb-border)] bg-[var(--lb-bg)] p-2.5">
+              <div className="text-[10px] text-[var(--lb-muted)]">Responsible</div>
+              <div className="font-semibold mt-0.5">{action.responsible}</div>
+            </div>
+            <div className="rounded-xl border border-[var(--lb-border)] bg-[var(--lb-bg)] p-2.5">
+              <div className="text-[10px] text-[var(--lb-muted)]">Current Status</div>
+              <div className="font-semibold capitalize mt-0.5">{action.status.replace("_", " ")}</div>
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <div className="font-bold text-[var(--lb-text)]">Supporting Evidence</div>
+            {action.supportingEvidence.length === 0 ? (
+              <p className="text-[var(--lb-muted)]">No evidence items linked.</p>
+            ) : (
+              <ul className="space-y-1 list-disc pl-4 text-[var(--lb-muted)]">
+                {action.supportingEvidence.map((ev, idx) => (
+                  <li key={idx}>{ev}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          <div className="space-y-1.5">
+            <div className="font-bold text-[var(--lb-text)]">Audit Trail</div>
+            <div className="space-y-1.5 max-h-48 overflow-y-auto">
+              {action.auditTrail.map((entry, idx) => (
+                <div key={idx} className="rounded-lg border border-[var(--lb-border)] bg-[var(--lb-bg)] p-2 text-[11px] text-[var(--lb-muted)]">
+                  <span className="font-mono font-semibold text-[var(--lb-text)]">{entry.event}</span> · {entry.actor} — {entry.detail}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="p-4 border-t border-[var(--lb-border)] flex items-center justify-end gap-2 bg-[var(--lb-bg)]">
+          <button type="button" onClick={onClose} className="rounded-xl border border-[var(--lb-border)] px-4 py-2 text-xs font-semibold">
+            Close
+          </button>
+          {(action.status === "recommended" || action.status === "pending_approval") && (
+            <button type="button" onClick={onApprove} className="rounded-xl bg-brand text-white px-4 py-2 text-xs font-semibold hover:bg-teal-700">
+              {action.sensitive ? "Approve & Prepare" : "Prepare Action"}
+            </button>
+          )}
+          {action.status === "prepared" && onExecute && (
+            <button type="button" onClick={onExecute} className="rounded-xl bg-teal text-white px-4 py-2 text-xs font-semibold hover:opacity-90">
+              Mark Completed
+            </button>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
