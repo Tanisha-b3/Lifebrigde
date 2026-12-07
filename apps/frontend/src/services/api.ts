@@ -6,6 +6,14 @@ import {
   type IncidentRecord,
 } from "../types/incident";
 
+const API_BASE = (
+  (import.meta as unknown as { env?: Record<string, string | undefined> }).env?.VITE_API_BASE_URL ?? ""
+).replace(/\/+$/, "");
+
+export function apiUrl(path: string): string {
+  return `${API_BASE}${path}`;
+}
+
 export interface BackendAnalyzeResponse {
   incident_id: string;
   domain: string;
@@ -116,7 +124,7 @@ export async function signupApi(input: {
   password: string;
   role: "citizen" | "responder";
 }): Promise<AuthSession> {
-  const res = await fetch("/api/v1/auth/signup", {
+  const res = await fetch(apiUrl("/api/v1/auth/signup"), {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(input),
@@ -129,7 +137,7 @@ export async function signupApi(input: {
 }
 
 export async function loginApi(input: { email: string; password: string }): Promise<AuthSession> {
-  const res = await fetch("/api/v1/auth/login", {
+  const res = await fetch(apiUrl("/api/v1/auth/login"), {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(input),
@@ -241,7 +249,7 @@ export function mapStoredIncidentToUi(inc: BackendStoredIncident): IncidentRecor
 }
 
 export async function fetchIncidentsApi(): Promise<IncidentRecord[]> {
-  const res = await fetch("/api/v1/incidents?limit=50", {
+  const res = await fetch(apiUrl("/api/v1/incidents?limit=50"), {
     headers: { authorization: getAuthHeader() },
   });
   if (!res.ok) throw new Error(`Failed to fetch incidents (${res.status})`);
@@ -265,7 +273,7 @@ export async function fetchLiveContextApi(
     qs.set("lon", String(coords.lon));
   }
   if (place) qs.set("place", place);
-  const res = await fetch(`/api/v1/context/feed?${qs}`, {
+  const res = await fetch(apiUrl(`/api/v1/context/feed?${qs}`), {
     headers: { authorization: getAuthHeader() },
     signal: typeof AbortSignal !== "undefined" && "timeout" in AbortSignal ? AbortSignal.timeout(8000) : undefined,
   });
@@ -281,7 +289,7 @@ export async function analyzeIncidentApi(
   payload: AnalyzeRequest,
   signal?: AbortSignal,
 ): Promise<BackendAnalyzeResponse> {
-  const res = await fetch("/api/v1/incidents", {
+  const res = await fetch(apiUrl("/api/v1/incidents"), {
     method: "POST",
     headers: {
       "content-type": "application/json",
@@ -302,7 +310,7 @@ const GONE_MESSAGE =
   "The server no longer has this action (it may have restarted and cleared in-memory data). Refresh and re-run the analysis.";
 
 export async function approveActionOnlyApi(actionId: string) {
-  const appRes = await fetch(`/api/v1/actions/${encodeURIComponent(actionId)}/approve`, {
+  const appRes = await fetch(apiUrl(`/api/v1/actions/${encodeURIComponent(actionId)}/approve`), {
     method: "POST",
     headers: { "content-type": "application/json", authorization: getAuthHeader() },
     body: JSON.stringify({}),
@@ -313,7 +321,7 @@ export async function approveActionOnlyApi(actionId: string) {
 }
 
 export async function executeActionOnlyApi(actionId: string) {
-  const execRes = await fetch(`/api/v1/actions/${encodeURIComponent(actionId)}/execute`, {
+  const execRes = await fetch(apiUrl(`/api/v1/actions/${encodeURIComponent(actionId)}/execute`), {
     method: "POST",
     headers: { authorization: getAuthHeader() },
   });
@@ -328,7 +336,7 @@ export async function approveAndExecuteActionApi(actionId: string) {
 }
 
 export async function patchFactApi(factId: string, fact: string) {
-  const res = await fetch(`/api/v1/facts/${encodeURIComponent(factId)}`, {
+  const res = await fetch(apiUrl(`/api/v1/facts/${encodeURIComponent(factId)}`), {
     method: "PATCH",
     headers: { "content-type": "application/json", authorization: getAuthHeader() },
     body: JSON.stringify({ fact }),
@@ -338,7 +346,7 @@ export async function patchFactApi(factId: string, fact: string) {
 }
 
 export async function updateIncidentLocationApi(incidentId: string, location: string) {
-  const res = await fetch(`/api/v1/incidents/${encodeURIComponent(incidentId)}/location`, {
+  const res = await fetch(apiUrl(`/api/v1/incidents/${encodeURIComponent(incidentId)}/location`), {
     method: "PATCH",
     headers: { "content-type": "application/json", authorization: getAuthHeader() },
     body: JSON.stringify({ location }),
@@ -348,7 +356,7 @@ export async function updateIncidentLocationApi(incidentId: string, location: st
 }
 
 export async function resolveContradictionApi(contradictionId: string, note: string) {
-  const res = await fetch(`/api/v1/contradictions/${encodeURIComponent(contradictionId)}/resolve`, {
+  const res = await fetch(apiUrl(`/api/v1/contradictions/${encodeURIComponent(contradictionId)}/resolve`), {
     method: "POST",
     headers: { "content-type": "application/json", authorization: getAuthHeader() },
     body: JSON.stringify({ note }),
@@ -361,7 +369,7 @@ export function subscribeIncidentEvents(
   incidentId: string,
   onEvent: (evt: { event: string; stage: string; status: string }) => void,
 ): () => void {
-  const source = new EventSource(`/api/v1/incidents/${encodeURIComponent(incidentId)}/events`);
+  const source = new EventSource(apiUrl(`/api/v1/incidents/${encodeURIComponent(incidentId)}/events`));
   const handler = (e: MessageEvent) => {
     try {
       onEvent(JSON.parse(e.data));
@@ -389,7 +397,7 @@ export async function chatApi(
   incidentId?: string,
   signal?: AbortSignal,
 ): Promise<AssistantReply> {
-  const res = await fetch("/api/v1/assistant/chat", {
+  const res = await fetch(apiUrl("/api/v1/assistant/chat"), {
     method: "POST",
     headers: { "content-type": "application/json", authorization: getAuthHeader() },
     body: JSON.stringify({ messages: messages.slice(-12), language, incidentId }),
@@ -410,7 +418,7 @@ export async function sendCopilotMessageApi(
   incidentId?: string,
   signal?: AbortSignal,
 ): Promise<CopilotReply> {
-  const res = await fetch("/api/v1/ai/copilot", {
+  const res = await fetch(apiUrl("/api/v1/ai/copilot"), {
     method: "POST",
     headers: { "content-type": "application/json", authorization: getAuthHeader() },
     body: JSON.stringify({ messages: messages.slice(-12), language, incidentId }),
@@ -431,7 +439,7 @@ export interface FollowUpQuestionDto {
 }
 
 export async function fetchFollowUpQuestionsApi(incidentId: string): Promise<FollowUpQuestionDto[]> {
-  const res = await fetch(`/api/v1/incidents/${encodeURIComponent(incidentId)}/questions`, {
+  const res = await fetch(apiUrl(`/api/v1/incidents/${encodeURIComponent(incidentId)}/questions`), {
     headers: { authorization: getAuthHeader() },
   });
   if (!res.ok) throw new Error(`Questions fetch failed (${res.status})`);
@@ -440,7 +448,7 @@ export async function fetchFollowUpQuestionsApi(incidentId: string): Promise<Fol
 }
 
 export async function submitFollowUpAnswerApi(incidentId: string, field: string, answer: string) {
-  const res = await fetch(`/api/v1/incidents/${encodeURIComponent(incidentId)}/answers`, {
+  const res = await fetch(apiUrl(`/api/v1/incidents/${encodeURIComponent(incidentId)}/answers`), {
     method: "POST",
     headers: { "content-type": "application/json", authorization: getAuthHeader() },
     body: JSON.stringify({ field, answer }),
@@ -461,7 +469,7 @@ export interface AiEvaluationSummaryDto {
 }
 
 export async function fetchAiEvaluationApi(): Promise<AiEvaluationSummaryDto> {
-  const res = await fetch("/api/v1/ai/evaluation", {
+  const res = await fetch(apiUrl("/api/v1/ai/evaluation"), {
     headers: { authorization: getAuthHeader() },
   });
   if (!res.ok) throw new Error(`Evaluation fetch failed (${res.status})`);
