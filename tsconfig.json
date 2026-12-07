@@ -16,6 +16,6 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["packages", "apps", "tests", "api"],
+  "include": ["packages", "apps", "tests"],
   "exclude": ["node_modules", "dist"]
 }
