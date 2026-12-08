@@ -36,7 +36,11 @@ export class ActionLifecycleService {
     if (action.lifecycleStatus === "APPROVED" || action.lifecycleStatus === "COMPLETED") {
       return action;
     }
-    if (action.lifecycleStatus !== "PROPOSED" && action.lifecycleStatus !== "AWAITING_APPROVAL") {
+    if (
+      action.lifecycleStatus !== "PROPOSED" &&
+      action.lifecycleStatus !== "AWAITING_APPROVAL" &&
+      action.lifecycleStatus !== "EXPIRED"
+    ) {
       throw new InvalidStateTransitionError(`Cannot approve action in state ${action.lifecycleStatus}`);
     }
 
