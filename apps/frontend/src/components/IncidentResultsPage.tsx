@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Check, ClipboardList, Clock, FileText, Layers, PanelLeftOpen, ShieldCheck, Zap } from "lucide-react";
+import { Check, ClipboardList, Clock, FileText, Layers, ShieldCheck, Zap } from "lucide-react";
 import type { Lang } from "../i18n";
 import type { EvidenceItem, IncidentAction, IncidentRecord } from "../types/incident";
 import { ActionApprovalModal, ResponseActionPanel } from "./incident/Actions";
@@ -14,7 +14,7 @@ import {
   SafetyGuidancePanel,
   StructuredIntelligenceGrid,
 } from "./incident/Intelligence";
-import { EvidenceDrawer, EvidenceModal, LocationDialog } from "./incident/ResultsDialogs";
+import { EvidenceModal, LocationDialog } from "./incident/ResultsDialogs";
 import {
   buildTimeline,
   closestSentence,
@@ -94,7 +94,6 @@ export function IncidentResultsPage({
   const [report, setReport] = useState<"share" | "export" | null>(null);
   const [locDialog, setLocDialog] = useState(false);
   const [locConfirmed, setLocConfirmed] = useState(false);
-  const [drawer, setDrawer] = useState(false);
   const [flash, setFlash] = useState<"facts" | "actions" | null>(null);
   const [announce, setAnnounce] = useState("");
   const originals = useRef(new Map<string, string>());
@@ -269,7 +268,7 @@ export function IncidentResultsPage({
   );
 
   const factsSection = (
-    <section id="oi-facts" aria-labelledby="oi-facts-title" className={`oi-card p-4 space-y-2.5 ${flash === "facts" ? "oi-flash" : ""}`}>
+    <section id="oi-facts" aria-labelledby="oi-facts-title" className={`oi-card p-3.5 space-y-2 ${flash === "facts" ? "oi-flash" : ""}`}>
       <div className="flex items-center justify-between gap-2">
         <h2 id="oi-facts-title" className="oi-heading text-base font-bold inline-flex items-center gap-2">
           <ClipboardList className="h-4 w-4 text-teal" aria-hidden="true" /> {c.facts}
@@ -313,16 +312,6 @@ export function IncidentResultsPage({
 
   const guidancePanel = (
     <SafetyGuidancePanel lang={lang} steps={guidance} priority={assessment.effective} source={guidanceFromEngine ? "engine" : "stored"} />
-  );
-
-  const centerColumn = (
-    <div className="space-y-3 min-w-0">
-      {guidancePanel}
-      <AIAnalyzedSummary lang={lang} incident={incident} originalText={text} />
-      {factsSection}
-      <StructuredIntelligenceGrid lang={lang} incident={incident} assessment={assessment} peopleTotal={signals.people.total} />
-      <FollowUpQuestionsPanel incidentId={incident.id} hasMissing={incident.missingInformation.length > 0} />
-    </div>
   );
 
   const actionPanel = (
@@ -526,8 +515,8 @@ export function IncidentResultsPage({
       )}
 
       {/* Workspace navigation */}
-      <div className="oi-tabs overflow-x-auto border-b border-[var(--lb-border)]">
-        <div role="tablist" aria-label="Incident workspace" className="flex min-w-max gap-1">
+      <div className="oi-tabs overflow-x-auto rounded-2xl border border-[var(--lb-border)] bg-[var(--lb-card)] p-1.5 shadow-sm">
+        <div role="tablist" aria-label="Incident workspace" className="flex min-w-max lg:min-w-0 gap-1">
           {tabDefs.map((t, i) => {
             const Icon = t.icon;
             const active = tab === t.id;
@@ -542,8 +531,10 @@ export function IncidentResultsPage({
                 tabIndex={active ? 0 : -1}
                 onClick={() => setTab(t.id)}
                 onKeyDown={(e) => onTabKey(e, i)}
-                className={`relative inline-flex items-center gap-2 px-4 min-h-[48px] text-sm font-semibold whitespace-nowrap ${
-                  active ? "text-teal" : "text-[var(--lb-muted)] hover:text-[var(--lb-text)]"
+                className={`relative inline-flex items-center justify-center gap-2 rounded-xl px-4 min-h-[44px] lg:flex-1 text-sm font-semibold whitespace-nowrap transition-colors ${
+                  active
+                    ? "bg-teal/10 text-teal ring-1 ring-teal/30"
+                    : "text-[var(--lb-muted)] hover:bg-[var(--lb-bg)] hover:text-[var(--lb-text)]"
                 }`}
               >
                 <Icon className="h-4 w-4" aria-hidden="true" />
@@ -551,7 +542,6 @@ export function IncidentResultsPage({
                 {t.count && (
                   <span className="oi-mono rounded-full bg-[var(--lb-bg)] border border-[var(--lb-border)] px-1.5 text-[10px]">{t.count}</span>
                 )}
-                {active && <span className="absolute inset-x-3 -bottom-px h-0.5 rounded-full bg-teal" />}
               </button>
             );
           })}
@@ -560,21 +550,20 @@ export function IncidentResultsPage({
 
       <div role="tabpanel" id={`oi-panel-${tab}`} aria-labelledby={`oi-tab-${tab}`} tabIndex={-1}>
         {tab === "results" && (
-          <div className="space-y-3">
-            <button
-              type="button"
-              onClick={() => setDrawer(true)}
-              className="xl:hidden inline-flex items-center gap-2 rounded-xl border border-[var(--lb-border)] bg-[var(--lb-card)] px-4 min-h-[48px] text-sm font-semibold hover:border-teal"
-            >
-              <PanelLeftOpen className="h-4 w-4 text-teal" aria-hidden="true" /> {c.originalEvidence} ({incident.evidence.length})
-            </button>
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
-              <div className="hidden xl:block xl:col-span-3">{evidencePanel("column")}</div>
-              <div className="lg:col-span-7 xl:col-span-5">{centerColumn}</div>
-              <div className="lg:col-span-5 xl:col-span-4 space-y-3 xl:sticky xl:top-4">
-                {actionPanel}
-                <VerificationSummary lang={lang} incident={incident} onOpen={onOpenVerification} />
-              </div>
+          <div className="w-full space-y-3" style={{ zoom: 0.9 }}>
+            {evidencePanel("grid")}
+            <div className="flex flex-wrap items-stretch gap-3 [&>*]:flex-1 [&>*]:basis-[340px] [&>*]:min-w-0">
+              {guidancePanel}
+              <AIAnalyzedSummary lang={lang} incident={incident} originalText={text} />
+            </div>
+            <div className="flex flex-wrap items-stretch gap-3 [&>*]:flex-1 [&>*]:basis-[340px] [&>*]:min-w-0">
+              {factsSection}
+              <FollowUpQuestionsPanel incidentId={incident.id} hasMissing={incident.missingInformation.length > 0} />
+            </div>
+            <StructuredIntelligenceGrid lang={lang} incident={incident} assessment={assessment} peopleTotal={signals.people.total} />
+            <div className="flex flex-wrap items-stretch gap-3 [&>*]:flex-1 [&>*]:basis-[340px] [&>*]:min-w-0">
+              {actionPanel}
+              <VerificationSummary lang={lang} incident={incident} onOpen={onOpenVerification} />
             </div>
           </div>
         )}
@@ -608,12 +597,6 @@ export function IncidentResultsPage({
           <Zap className="h-4 w-4" aria-hidden="true" /> {lang === "hi" ? "कार्रवाइयाँ" : "Actions"}
         </button>
       </div>
-
-      {drawer && (
-        <EvidenceDrawer title={c.originalEvidence} onClose={() => setDrawer(false)}>
-          {evidencePanel("column")}
-        </EvidenceDrawer>
-      )}
 
       {previewEvidence && (
         <EvidenceModal evidence={previewEvidence} index={incident.evidence.indexOf(previewEvidence)} onClose={() => setPreviewEvidence(null)} />

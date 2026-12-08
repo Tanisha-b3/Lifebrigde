@@ -16,7 +16,7 @@ export interface TraceNote {
 }
 
 function KindIcon({ kind }: { kind: EvidenceItem["kind"] }) {
-  const cls = "h-4 w-4";
+  const cls = "h-3.5 w-3.5";
   if (kind === "audio") return <Mic className={cls} />;
   if (kind === "image") return <ImageIcon className={cls} />;
   if (kind === "weather" || kind === "traffic") return <CloudRain className={cls} />;
@@ -63,8 +63,8 @@ function Document({ text, mark, expanded }: { text: string; mark: string | null;
       text
     );
   return (
-    <blockquote className="border-l-4 border-teal/60 bg-[var(--lb-bg)] rounded-r-xl px-3.5 py-2.5 text-xs sm:text-sm leading-relaxed">
-      <p className={expanded ? "" : "line-clamp-4"}>{body}</p>
+    <blockquote className="border-l-4 border-teal/60 bg-[var(--lb-bg)] rounded-r-lg px-3 py-2 text-xs leading-relaxed">
+      <p className={expanded ? "" : "line-clamp-3"}>{body}</p>
     </blockquote>
   );
 }
@@ -95,33 +95,33 @@ export function EvidencePreviewCard({
     <article
       id={`evidence-${evidence.id}`}
       aria-label={`${evidenceLabel(index)} ${evidence.title}`}
-      className={`oi-trace rounded-2xl border p-4 space-y-3 ${
+      className={`oi-trace rounded-2xl border p-3 space-y-2 shadow-sm transition-shadow hover:shadow-md ${
         highlighted ? "border-teal bg-ice/40 dark:bg-teal-950/20 ring-2 ring-electric/50 oi-flash" : "border-[var(--lb-border)] bg-[var(--lb-card)]"
       }`}
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex items-start gap-3 min-w-0">
-          <span className="h-10 w-10 shrink-0 rounded-xl bg-ice text-teal dark:bg-teal-950/50 flex items-center justify-center">
-            <KindIcon kind={evidence.kind} />
-          </span>
-          <div className="min-w-0">
-            <p className="oi-mono text-[11px] font-semibold text-teal">{evidenceLabel(index)}</p>
-            <h3 className="oi-heading text-sm font-bold leading-snug">{evidence.title}</h3>
-            <p className="text-xs text-[var(--lb-muted)]">Source: {evidence.sourceLabel}</p>
+      <div className="flex items-start gap-3">
+        <span className="h-8 w-8 shrink-0 rounded-lg bg-gradient-to-br from-ice to-white text-teal border border-teal/20 dark:from-teal-950/60 dark:to-teal-950/30 flex items-center justify-center">
+          <KindIcon kind={evidence.kind} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span className="oi-mono rounded-md bg-teal/10 px-1.5 py-0.5 text-[11px] font-semibold text-teal">{evidenceLabel(index)}</span>
+            {external ? <DataStatusPill status={evidence.dataStatus} /> : null}
           </div>
+          <h3 className="oi-heading mt-1 text-[13px] font-bold leading-snug break-words">{evidence.title}</h3>
+          <p className="text-xs text-[var(--lb-muted)] break-words">Source: {evidence.sourceLabel}</p>
         </div>
-        {external ? <DataStatusPill status={evidence.dataStatus} /> : null}
       </div>
 
-      {evidence.previewUrl && <img src={evidence.previewUrl} alt={evidence.title} className="w-full max-h-40 object-cover rounded-xl" />}
+      {evidence.previewUrl && <img src={evidence.previewUrl} alt={evidence.title} className="w-full max-h-32 object-cover rounded-xl" />}
       {text && <Document text={text} mark={note?.sentence ?? null} expanded={isOpen} />}
 
-      <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold">
-        <span className="inline-flex items-center gap-1 rounded-full bg-[var(--lb-bg)] border border-[var(--lb-border)] px-2.5 py-1">
+      <div className="flex flex-wrap items-center gap-2 text-[10px] font-semibold">
+        <span className="inline-flex items-center gap-1 rounded-full bg-[var(--lb-bg)] border border-[var(--lb-border)] px-2 py-0.5">
           <UserCheck className="h-3 w-3" aria-hidden="true" /> {state.label}
         </span>
         {!external && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 dark:bg-amber-950/40 text-warning border border-amber-200 dark:border-amber-900 px-2.5 py-1">
+          <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 dark:bg-amber-950/40 text-warning border border-amber-200 dark:border-amber-900 px-2 py-0.5">
             {c.needsReview}
           </span>
         )}
@@ -130,12 +130,12 @@ export function EvidencePreviewCard({
 
       {note && <EvidenceTraceOverlay lang={lang} note={note} />}
 
-      <div className="flex gap-2">
-        <button type="button" onClick={() => onPreview(evidence)} className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--lb-border)] px-3 min-h-[40px] text-xs font-semibold hover:border-teal">
+      <div className="flex gap-2 [&>button]:flex-1 sm:[&>button]:flex-none [&>button]:justify-center">
+        <button type="button" onClick={() => onPreview(evidence)} className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--lb-border)] px-2.5 min-h-[32px] text-[11px] font-semibold hover:border-teal">
           <Eye className="h-3.5 w-3.5" /> Preview
         </button>
         {text && text.length > 160 && !highlighted && (
-          <button type="button" aria-expanded={expanded} onClick={() => setExpanded((v) => !v)} className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--lb-border)] px-3 min-h-[40px] text-xs font-semibold hover:border-teal">
+          <button type="button" aria-expanded={expanded} onClick={() => setExpanded((v) => !v)} className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--lb-border)] px-2.5 min-h-[32px] text-[11px] font-semibold hover:border-teal">
             {expanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
             {expanded ? "Collapse" : "Expand"}
           </button>
@@ -166,15 +166,15 @@ export function EvidenceExplorer({
 }) {
   const c = COPY[lang];
   return (
-    <section aria-labelledby="oi-evidence-title" className="oi-card p-4 sm:p-5 space-y-4">
-      <div className="flex items-center justify-between gap-2">
-        <h2 id="oi-evidence-title" className="oi-heading text-base font-bold inline-flex items-center gap-2">
+    <section aria-labelledby="oi-evidence-title" className="oi-card p-3 sm:p-4 space-y-3">
+      <div className="flex items-center justify-between gap-2 select-none">
+        <h2 id="oi-evidence-title" className="oi-heading text-sm font-bold inline-flex items-center gap-2">
           {c.originalEvidence}
           <span className="oi-mono rounded-full bg-[var(--lb-bg)] border border-[var(--lb-border)] px-2 py-0.5 text-[11px]">{evidence.length}</span>
         </h2>
         {isDemo && <DataStatusPill status="demo" />}
       </div>
-      <div className={layout === "grid" ? "grid grid-cols-1 md:grid-cols-2 gap-4" : "space-y-3"}>
+      <div className={layout === "grid" ? "grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3" : "space-y-2"}>
         {evidence.map((ev, i) => (
           <EvidencePreviewCard
             key={ev.id}
@@ -190,11 +190,11 @@ export function EvidenceExplorer({
           type="button"
           onClick={onAddEvidence}
           className={`w-full rounded-2xl border-2 border-dashed border-teal/40 hover:border-teal hover:bg-ice/40 dark:hover:bg-teal-950/20 p-4 text-center transition-colors ${
-            layout === "grid" ? "flex flex-col items-center justify-center min-h-[160px]" : "min-h-[64px]"
+            layout === "grid" ? "flex flex-col items-center justify-center min-h-[120px]" : "min-h-[56px]"
           }`}
         >
-          <span className="inline-flex items-center gap-1.5 text-sm font-bold text-teal">
-            <Plus className="h-4 w-4" aria-hidden="true" /> {c.addEvidence}
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-teal">
+            <Plus className="h-3.5 w-3.5" aria-hidden="true" /> {c.addEvidence}
           </span>
           <span className="block text-xs text-[var(--lb-muted)] mt-0.5">{c.addEvidenceHint}</span>
         </button>

@@ -170,8 +170,10 @@ export function OverviewDashboard({
     setIncidentLocation(chip.location);
     setDomain(chip.domain);
     setCategoryHint(chip.category);
-    if (chip.weatherNote) setWeatherNote(chip.weatherNote);
-    if (chip.trafficNote) setTrafficNote(chip.trafficNote);
+    setWeatherNote(chip.weatherNote ?? "");
+    setTrafficNote(chip.trafficNote ?? "");
+    setNewsUrl("");
+    setActiveExtra(null);
     setError(null);
   }
 
@@ -196,6 +198,17 @@ export function OverviewDashboard({
       trafficNote: trafficNote.trim() || undefined,
       newsUrl: newsUrl.trim() || undefined,
     });
+    // Start the next incident clean: nothing from this one carries over.
+    setText("");
+    setIncidentLocation(defaultLocation);
+    setDomain(undefined);
+    setCategoryHint(undefined);
+    setWeatherNote("");
+    setTrafficNote("");
+    setNewsUrl("");
+    setActiveExtra(null);
+    setAttachments([]);
+    setConsent(false);
   }
 
   // Group Live Context items into the 4 canonical rows

@@ -231,8 +231,9 @@ export function VerificationSummary({ lang, incident, onOpen }: { lang: Lang; in
       <h2 id="oi-verify-title" className="oi-heading text-base font-bold inline-flex items-center gap-2">
         <ShieldCheck className="h-4 w-4 text-teal" aria-hidden="true" /> {c.verification}
       </h2>
-      <VerificationDonut counts={counts} lang={lang} />
-      <div className="rounded-xl bg-[var(--lb-bg)] border border-[var(--lb-border)] p-3 text-xs leading-relaxed text-[var(--lb-muted)] space-y-1.5">
+      <div className="flex flex-col md:flex-row md:items-stretch gap-3">
+      <div className="md:basis-2/5 md:shrink-0 flex items-center"><div className="w-full"><VerificationDonut counts={counts} lang={lang} /></div></div>
+      <div className="md:flex-1 rounded-xl bg-[var(--lb-bg)] border border-[var(--lb-border)] p-3 text-xs leading-relaxed text-[var(--lb-muted)] space-y-1.5">
         <p className="flex items-start gap-2">
           <Info className="h-4 w-4 shrink-0 text-teal" aria-hidden="true" />
           <span>
@@ -256,6 +257,7 @@ export function VerificationSummary({ lang, incident, onOpen }: { lang: Lang; in
             ? "उपयोगकर्ता या दस्तावेज़ की जानकारी अपने आप सत्यापित नहीं मानी जाती। असत्यापित का मतलब गलत नहीं है, और शून्य विरोधाभास सटीकता का प्रमाण नहीं है।"
             : "Information from users or documents is never treated as verified automatically. Unverified does not mean false, and zero conflicts does not prove accuracy."}
         </p>
+      </div>
       </div>
       <button type="button" onClick={onOpen} className="w-full inline-flex items-center justify-center gap-2 rounded-xl oi-grad-primary text-white font-bold text-sm min-h-[48px] hover:brightness-110">
         <ShieldCheck className="h-4 w-4" aria-hidden="true" /> {c.openVerification}

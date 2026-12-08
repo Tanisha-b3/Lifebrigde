@@ -115,13 +115,17 @@ export function MultimodalComposer({ lang, defaultLocation, busy, onSubmit }: Mu
     setLocation(chip.location);
     setDomain(chip.domain);
     setCategoryHint(chip.category);
-    if (chip.weatherNote) setWeatherNote(chip.weatherNote);
-    if (chip.trafficNote) setTrafficNote(chip.trafficNote);
+    setWeatherNote(chip.weatherNote ?? "");
+    setTrafficNote(chip.trafficNote ?? "");
+    setNewsUrl("");
+    setActiveExtra(null);
     setError(null);
   }
 
   function clearAll() {
     setSelectedScenario(null);
+    setDomain(undefined);
+    setCategoryHint(undefined);
     setText("");
     setLocation(defaultLocation);
     setAttachments([]);
@@ -154,6 +158,9 @@ export function MultimodalComposer({ lang, defaultLocation, busy, onSubmit }: Mu
       trafficNote: trafficNote.trim() || undefined,
       newsUrl: newsUrl.trim() || undefined,
     });
+    // Start the next incident clean: nothing from this one carries over.
+    clearAll();
+    setConsent(false);
   }
 
   const canSubmit = Boolean(text.trim()) && consent;

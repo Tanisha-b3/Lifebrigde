@@ -196,7 +196,7 @@ export function ResponseActionPanel({
 
       <EmergencyAssistanceControl c={c} className="w-full" />
 
-      <ol className="space-y-3">
+      <ol className="flex flex-wrap gap-3 [&>li]:flex-1 [&>li]:min-w-[260px] [&>li>*]:h-full">
         {actions.map((a, i) => {
           const facts = relatedFactsForAction(a, incident.facts);
           return (
