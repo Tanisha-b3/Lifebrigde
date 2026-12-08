@@ -383,7 +383,7 @@ export function AppShell({
       {/* Main Column */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Navigation Bar */}
-        <header className="sticky top-0 z-30 h-16 border-b border-[var(--lb-border)] bg-[var(--lb-card)] px-4 lg:px-6 flex items-center justify-between gap-3">
+        <header className="sticky top-0 z-30 h-16 border-b border-[var(--lb-border)] bg-[var(--lb-card)] px-3 sm:px-4 lg:px-6 flex items-center justify-between gap-2 sm:gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -399,7 +399,7 @@ export function AppShell({
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-1 sm:gap-2.5 shrink-0">
             {/* Location Pill */}
             <div className="relative">
               <button
@@ -565,10 +565,11 @@ export function AppShell({
             <button
               type="button"
               onClick={onOpenSimplifiedMode}
-              className="inline-flex items-center gap-1.5 rounded-full bg-critical px-4 py-1.5 text-xs font-bold text-white shadow-subtle hover:bg-red-700 min-h-[36px]"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-critical px-3 sm:px-4 py-1.5 text-xs font-bold text-white shadow-subtle hover:bg-red-700 min-h-[36px]"
             >
               <PhoneCall className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Emergency Help</span>
+              <span className="hidden sm:inline">Emergency Help</span>
+              <span className="sm:hidden">SOS</span>
             </button>
           </div>
         </header>
@@ -580,7 +581,7 @@ export function AppShell({
         )}
 
         {/* Main Content */}
-        <main id="main-content" className="flex-1 p-4 lg:p-7 pb-20 lg:pb-10 max-w-[1600px] w-full mx-auto">
+        <main id="main-content" className="flex-1 p-3 sm:p-4 lg:p-7 pb-28 lg:pb-10 max-w-[1600px] w-full mx-auto">
           {children}
         </main>
       </div>

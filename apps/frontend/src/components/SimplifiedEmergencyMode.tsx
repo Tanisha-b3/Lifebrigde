@@ -94,8 +94,8 @@ export function SimplifiedEmergencyMode({ lang, onExit, onQuickSubmit }: Simplif
       <div className="relative max-w-3xl mx-auto p-4 sm:p-8 flex flex-col gap-6">
         {/* Header */}
         <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="h-11 w-11 rounded-2xl bg-gradient-to-br from-red-500 to-red-700 text-white flex items-center justify-center shadow-card">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="h-11 w-11 shrink-0 rounded-2xl bg-gradient-to-br from-red-500 to-red-700 text-white flex items-center justify-center shadow-card">
               <ShieldCheck className="h-6 w-6" />
             </div>
             <div className="leading-tight">
@@ -106,10 +106,12 @@ export function SimplifiedEmergencyMode({ lang, onExit, onQuickSubmit }: Simplif
           <button
             type="button"
             onClick={onExit}
-            className="inline-flex items-center gap-2 rounded-full border border-[var(--lb-border)] bg-[var(--lb-card)] px-4 py-2.5 text-sm font-semibold min-h-[44px] hover:border-brand"
+            aria-label={t.exitSimplified}
+            className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-[var(--lb-border)] bg-[var(--lb-card)] px-3.5 sm:px-4 py-2.5 text-sm font-semibold min-h-[44px] hover:border-brand"
           >
             <X className="h-4 w-4" />
-            <span>{t.exitSimplified}</span>
+            <span className="hidden sm:inline">{t.exitSimplified}</span>
+            <span className="sm:hidden">{hi ? "बाहर" : "Exit"}</span>
           </button>
         </div>
 
@@ -129,7 +131,7 @@ export function SimplifiedEmergencyMode({ lang, onExit, onQuickSubmit }: Simplif
             <span className="block text-xl sm:text-2xl font-extrabold leading-tight">
               {hi ? "अभी 112 पर कॉल करें" : "Call 112 now"}
             </span>
-            <span className="block text-sm text-red-100 mt-0.5">
+            <span className="block text-xs sm:text-sm text-red-100 mt-0.5">
               {hi ? "आपातकालीन सहायता · मुफ़्त · 24×7" : "Emergency assistance · Free · 24×7"}
             </span>
           </span>

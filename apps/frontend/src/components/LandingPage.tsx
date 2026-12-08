@@ -156,8 +156,8 @@ export function LandingPage({
       </div>
 
       {/* Floating Translucent Midnight Navbar */}
-      <header className="sticky top-3 z-40 mx-auto w-[calc(100%-1.5rem)] max-w-7xl rounded-2xl border border-[#13354D] bg-[#081C2C]/85 backdrop-blur-xl px-4 sm:px-6 h-16 flex items-center justify-between gap-4 shadow-[0_12px_32px_rgba(4,14,23,0.45)]">
-        <a href="#top" className="flex items-center gap-2.5 shrink-0">
+      <header className="sticky top-3 z-40 mx-auto w-[calc(100%-1.5rem)] max-w-7xl rounded-2xl border border-[#13354D] bg-[#081C2C]/85 backdrop-blur-xl px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4 shadow-[0_12px_32px_rgba(4,14,23,0.45)]">
+        <a href="#top" className="flex items-center gap-2 sm:gap-2.5 min-w-0">
           <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-[#2DD4BF] to-[#0D9488] text-[#081C2C] flex items-center justify-center shadow-[0_0_20px_rgba(45,212,191,0.35)]">
             <HeartPulse className="h-5 w-5" aria-hidden="true" />
           </div>
@@ -178,20 +178,20 @@ export function LandingPage({
           <a href="#impact" className="hover:text-[#2DD4BF] transition-colors">Trust &amp; Safety</a>
         </nav>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
           <button
             type="button"
             onClick={onSignIn}
-            className="rounded-xl border border-[#1B4965] bg-[#0D2B3E]/70 px-3.5 py-2 text-xs font-semibold text-[#E0F7FA] hover:border-[#2DD4BF] transition-colors min-h-[38px]"
+            className="whitespace-nowrap rounded-xl border border-[#1B4965] bg-[#0D2B3E]/70 px-3 sm:px-3.5 py-2 text-xs font-semibold text-[#E0F7FA] hover:border-[#2DD4BF] transition-colors min-h-[38px]"
           >
             Sign In
           </button>
           <button
             type="button"
             onClick={onGetStarted}
-            className="inline-flex items-center gap-1.5 rounded-xl lb-gradient-electric px-4 py-2 text-xs font-bold text-[#081C2C] shadow-[0_0_20px_rgba(45,212,191,0.3)] hover:opacity-95 transition-opacity min-h-[38px]"
+            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl lb-gradient-electric px-3 sm:px-4 py-2 text-xs font-bold text-[#081C2C] shadow-[0_0_20px_rgba(45,212,191,0.3)] hover:opacity-95 transition-opacity min-h-[38px]"
           >
-            <span>Launch LifeBridge</span>
+            <span><span className="hidden sm:inline">Launch LifeBridge</span><span className="sm:hidden">Launch</span></span>
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
         </div>
@@ -218,7 +218,7 @@ export function LandingPage({
             </p>
 
             {/* Primary & Secondary CTAs */}
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 [&>button]:w-full [&>button]:justify-center sm:[&>button]:w-auto">
               <button
                 type="button"
                 onClick={onGetStarted}
@@ -546,7 +546,7 @@ export function LandingPage({
                 Sign in to your responder workspace or launch the live interactive demo immediately.
               </p>
             </div>
-            <div className="flex flex-wrap gap-3 shrink-0">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3 w-full lg:w-auto shrink-0 [&>button]:w-full [&>button]:justify-center sm:[&>button]:w-auto">
               <button
                 type="button"
                 onClick={onGetStarted}

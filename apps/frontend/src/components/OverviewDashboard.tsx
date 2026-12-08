@@ -295,11 +295,11 @@ export function OverviewDashboard({
                 {speech.listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
               </button>
               <textarea
-                rows={3}
+                rows={4}
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 placeholder="Describe the situation in your own words, speak in your preferred language, or attach supporting information..."
-                className="w-full bg-transparent text-sm outline-none resize-y min-h-[72px] placeholder:text-[var(--lb-muted)]"
+                className="w-full min-w-0 bg-transparent text-sm leading-relaxed outline-none resize-y min-h-[112px] sm:min-h-[72px] placeholder:text-[var(--lb-muted)]"
               />
             </div>
 
@@ -337,7 +337,8 @@ export function OverviewDashboard({
             <div className="mt-2 flex items-center justify-between text-[11px] text-[var(--lb-muted)]">
               <span className="inline-flex items-center gap-1">
                 <Upload className="h-3 w-3" aria-hidden="true" />
-                <span>Drag &amp; drop photos or PDFs here (up to 3)</span>
+                <span className="hidden sm:inline">Drag &amp; drop photos or PDFs here (up to 3)</span>
+                <span className="sm:hidden">Attach photos or PDFs (up to 3)</span>
               </span>
               {speech.listening && <span className="font-semibold text-critical">Recording voice…</span>}
             </div>

@@ -4,46 +4,6 @@ import express from "express";
 import { rateLimit } from "express-rate-limit";
 import helmet from "helmet";
 
-// src/adapters/storage/storage.adapter.ts
-import { createHash, randomUUID } from "node:crypto";
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
-import path from "node:path";
-var LocalDevStorageAdapter = class {
-  constructor(baseDir = process.env.VERCEL ? "/tmp/.lifebridge-storage" : path.resolve(process.cwd(), ".lifebridge-storage")) {
-    this.baseDir = baseDir;
-  }
-  baseDir;
-  resolveSafePath(storageKey) {
-    const normalized = path.normalize(storageKey).replace(/^(\.\.(\/|\\|$))+/, "");
-    const full = path.resolve(this.baseDir, normalized);
-    if (!full.startsWith(path.resolve(this.baseDir))) {
-      throw new Error("Invalid storage key path traversal attempt");
-    }
-    return full;
-  }
-  async putObject(args) {
-    const safeName = args.fileName.replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 64);
-    const storageKey = path.join(args.incidentId, `${randomUUID()}-${safeName}`);
-    const target = this.resolveSafePath(storageKey);
-    await mkdir(path.dirname(target), { recursive: true });
-    await writeFile(target, args.data);
-    const sha256 = createHash("sha256").update(args.data).digest("hex");
-    return {
-      storageKey,
-      sha256,
-      sizeBytes: args.data.length,
-      mimeType: args.mimeType,
-      driver: "local"
-    };
-  }
-  async getObject(storageKey) {
-    return readFile(this.resolveSafePath(storageKey));
-  }
-  async deleteObject(storageKey) {
-    await rm(this.resolveSafePath(storageKey), { force: true });
-  }
-};
-
 // src/events/incident-events.service.ts
 import { EventEmitter } from "node:events";
 var IncidentEventService = class {
@@ -100,7 +60,7 @@ var IncidentEventService = class {
 import { ZodError } from "zod";
 
 // src/services/action-lifecycle.service.ts
-import { randomUUID as randomUUID3 } from "node:crypto";
+import { randomUUID as randomUUID2 } from "node:crypto";
 
 // src/adapters/actions/action-adapter.ts
 var emergencyCallAdapter = {
@@ -180,14 +140,14 @@ var ACTION_ADAPTERS = /* @__PURE__ */ new Map([
 ]);
 
 // src/services/action.service.ts
-import { randomUUID as randomUUID2 } from "node:crypto";
+import { randomUUID } from "node:crypto";
 var ForbiddenError = class extends Error {
 };
 var NotFoundError = class extends Error {
 };
 function buildActions(planned) {
   return planned.map((p, i) => ({
-    id: randomUUID2(),
+    id: randomUUID(),
     type: p.type,
     priority: i + 1,
     reason: p.reason,
@@ -269,7 +229,7 @@ var ActionLifecycleService = class {
     action.expiresAt = new Date(Date.now() + 15 * 6e4).toISOString();
     action.version += 1;
     action.auditTrail.push({
-      id: randomUUID3(),
+      id: randomUUID2(),
       incidentId: incident.id,
       actionId: action.id,
       event: "APPROVED",
@@ -296,7 +256,7 @@ var ActionLifecycleService = class {
     action.status = "blocked";
     action.version += 1;
     action.auditTrail.push({
-      id: randomUUID3(),
+      id: randomUUID2(),
       incidentId: incident.id,
       actionId: action.id,
       event: "REJECTED",
@@ -352,7 +312,7 @@ var ActionLifecycleService = class {
       action.status = res.status === "COMPLETED" ? "prepared" : "blocked";
       action.version += 1;
       action.auditTrail.push({
-        id: randomUUID3(),
+        id: randomUUID2(),
         incidentId: incident.id,
         actionId: action.id,
         event: nextStatus,
@@ -365,7 +325,7 @@ var ActionLifecycleService = class {
     } catch (err) {
       action.lifecycleStatus = "FAILED";
       action.auditTrail.push({
-        id: randomUUID3(),
+        id: randomUUID2(),
         incidentId: incident.id,
         actionId: action.id,
         event: "FAILED",
@@ -388,7 +348,7 @@ var ActionLifecycleService = class {
 };
 
 // src/services/orchestrator.service.ts
-import { randomUUID as randomUUID5 } from "node:crypto";
+import { randomUUID as randomUUID4 } from "node:crypto";
 
 // ../../packages/shared/src/schemas.ts
 import { z } from "zod";
@@ -849,7 +809,7 @@ function detectDomain(text) {
 }
 
 // src/repositories/incident.repository.ts
-import { randomUUID as randomUUID4 } from "node:crypto";
+import { randomUUID as randomUUID3 } from "node:crypto";
 function mapActionToLifecycle(a) {
   if (a.status === "prepared") return "COMPLETED";
   if (a.status === "pending_approval") return "AWAITING_APPROVAL";
@@ -927,7 +887,7 @@ var InMemoryIncidentRepository = class {
           action.lifecycleStatus = "EXPIRED";
           action.version += 1;
           action.auditTrail.push({
-            id: randomUUID4(),
+            id: randomUUID3(),
             incidentId: inc.id,
             actionId: action.id,
             event: "APPROVAL_INVALIDATED",
@@ -967,7 +927,7 @@ var InMemoryIncidentRepository = class {
   }
   appendAudit(entry) {
     const full = {
-      id: randomUUID4(),
+      id: randomUUID3(),
       ...entry,
       createdAt: (/* @__PURE__ */ new Date()).toISOString()
     };
@@ -1121,7 +1081,7 @@ var Orchestrator = class {
   async analyze(req, ownerId, opts) {
     const started = Date.now();
     const warnings = [];
-    const incidentId = opts?.incidentId ?? `LB-${randomUUID5().slice(0, 8).toUpperCase()}`;
+    const incidentId = opts?.incidentId ?? `LB-${randomUUID4().slice(0, 8).toUpperCase()}`;
     const controller = this.events?.registerCancellation(incidentId);
     try {
       this.events?.publish(incidentId, {
@@ -1248,7 +1208,7 @@ var Orchestrator = class {
         const now = (/* @__PURE__ */ new Date()).toISOString();
         const storedEvidence = [
           {
-            id: `ev-${randomUUID5().slice(0, 8)}`,
+            id: `ev-${randomUUID4().slice(0, 8)}`,
             incidentId,
             kind: "text",
             title: "Primary Incident Description",
@@ -1271,7 +1231,7 @@ var Orchestrator = class {
             sizeBytes = meta.sizeBytes;
           }
           storedEvidence.push({
-            id: `ev-${randomUUID5().slice(0, 8)}`,
+            id: `ev-${randomUUID4().slice(0, 8)}`,
             incidentId,
             kind: att.mimeType.startsWith("image/") ? "image" : "document",
             title: att.name,
@@ -1289,7 +1249,7 @@ var Orchestrator = class {
           version: 1,
           auditTrail: [
             {
-              id: randomUUID5(),
+              id: randomUUID4(),
               incidentId,
               actionId: a.id,
               event: "PROPOSED",
@@ -1412,10 +1372,10 @@ var errorHandler = (err, _req, res, _next) => {
 };
 
 // src/middleware/request-id.middleware.ts
-import { randomUUID as randomUUID6 } from "node:crypto";
+import { randomUUID as randomUUID5 } from "node:crypto";
 var requestIdMiddleware = (req, res, next) => {
   const incoming = req.header("x-request-id");
-  const requestId = incoming && incoming.length <= 64 ? incoming : randomUUID6();
+  const requestId = incoming && incoming.length <= 64 ? incoming : randomUUID5();
   req.requestId = requestId;
   res.setHeader("x-request-id", requestId);
   const started = Date.now();
@@ -1467,7 +1427,7 @@ var approveController = (actions) => (req, res, next) => {
 };
 
 // src/services/auth.service.ts
-import { createHmac, randomBytes, randomUUID as randomUUID7, scryptSync, timingSafeEqual } from "node:crypto";
+import { createHmac, randomBytes, randomUUID as randomUUID6, scryptSync, timingSafeEqual } from "node:crypto";
 var generatedSecret;
 function tokenSecret() {
   return process.env.AUTH_SECRET || (generatedSecret ??= randomBytes(32).toString("hex"));
@@ -1548,7 +1508,7 @@ var AuthService = class {
       throw new AuthConflictError("An account with this email already exists");
     }
     const user = {
-      id: `usr_${randomUUID7().slice(0, 8)}`,
+      id: `usr_${randomUUID6().slice(0, 8)}`,
       name: args.name.trim(),
       email,
       role: args.role ?? "user",
@@ -2363,6 +2323,7 @@ var LiveContextService = class {
       tasks.push(this.newsQuery(`"${local}" ${city} when:2d`, `Local report mentioning ${local}. Unverified; confirm with official sources.`).then(sameCity));
     }
     tasks.push(this.newsQuery(`${HAZARD} ${city} when:2d`, `City-wide report for ${city}. Unverified media report; confirm with official sources.`));
+    tasks.push(this.newsQuery(`${city} when:1d`, `Latest report for ${city}. Unverified media report; confirm with official sources.`));
     const settled = await Promise.allSettled(tasks);
     if (settled.every((r) => r.status === "rejected")) throw new Error("news unavailable");
     const seen = /* @__PURE__ */ new Set();
@@ -2371,7 +2332,7 @@ var LiveContextService = class {
       if (seen.has(k)) return false;
       seen.add(k);
       return true;
-    }).slice(0, 8).map((i, idx) => ({ ...i, id: `news-${idx}` }));
+    }).sort((a, b) => (b.observedAt ? Date.parse(b.observedAt) : 0) - (a.observedAt ? Date.parse(a.observedAt) : 0)).slice(0, 8).map((i, idx) => ({ ...i, id: `news-${idx}` }));
     if (merged.length === 0) {
       return [{ id: "news-none", type: "news", title: "No recent news found", detail: `No matching reports for ${local ? local + ", " : ""}${city} in the last few days.`, source: "Google News", observedAt: null, status: "live", severity: "info" }];
     }
@@ -2952,7 +2913,7 @@ function buildContextRouter(deps) {
 }
 
 // src/routes/v1/incidents.routes.ts
-import { randomUUID as randomUUID8 } from "node:crypto";
+import { randomUUID as randomUUID7 } from "node:crypto";
 import { Router as Router6 } from "express";
 import { z as z9 } from "zod";
 var FactPatchSchema = z9.object({ fact: z9.string().trim().min(1).max(300) });
@@ -2969,7 +2930,7 @@ function buildIncidentsRouter(deps) {
       const ownerId = req.principal.userId;
       const asyncMode = req.query.async === "true";
       if (asyncMode) {
-        const incidentId = `LB-${randomUUID8().slice(0, 8).toUpperCase()}`;
+        const incidentId = `LB-${randomUUID7().slice(0, 8).toUpperCase()}`;
         void deps.orchestrator.analyze(body, ownerId, { incidentId }).catch(() => void 0);
         return res.status(202).json({
           incidentId,
@@ -3005,7 +2966,7 @@ function buildIncidentsRouter(deps) {
     try {
       const { message } = ResponseSchema.parse(req.body);
       const inc = getAuthorizedIncident(deps.repo, req.params.id ?? "", req.principal);
-      const response = { id: randomUUID8(), responderId: req.principal.userId, message, createdAt: (/* @__PURE__ */ new Date()).toISOString() };
+      const response = { id: randomUUID7(), responderId: req.principal.userId, message, createdAt: (/* @__PURE__ */ new Date()).toISOString() };
       inc.responses = [...inc.responses ?? [], response];
       if (inc.reviewStatus !== "approved") inc.reviewStatus = "responded";
       inc.updatedAt = response.createdAt;
@@ -3232,7 +3193,6 @@ function createApp(opts) {
   const incidentRepo = opts.repo instanceof InMemoryIncidentRepository ? opts.repo : new InMemoryIncidentRepository();
   const repo = opts.repo ?? incidentRepo;
   const events = new IncidentEventService();
-  const storage = new LocalDevStorageAdapter();
   const lifecycle = new ActionLifecycleService(incidentRepo);
   const app = express();
   app.disable("x-powered-by");
@@ -3247,8 +3207,7 @@ function createApp(opts) {
     opts.model,
     repo,
     { info: (msg, meta) => console.log(msg, JSON.stringify(meta)) },
-    events,
-    storage
+    events
   );
   app.use(buildRouter(orchestrator, new ActionService(repo)));
   app.use("/api/v1", buildV1Router({ orchestrator, repo: incidentRepo, events, lifecycle, assistant: new AssistantService(opts.model), liveContext: opts.liveContext ?? new LiveContextService() }));
@@ -3269,8 +3228,8 @@ function loadConfig(env = process.env) {
 }
 
 // src/repositories/persistent.repository.ts
-import { createHash as createHash2 } from "node:crypto";
-var hash = (v) => createHash2("sha1").update(JSON.stringify(v)).digest("hex");
+import { createHash } from "node:crypto";
+var hash = (v) => createHash("sha1").update(JSON.stringify(v)).digest("hex");
 var PersistentIncidentRepository = class extends InMemoryIncidentRepository {
   constructor(store, log = console.error) {
     super();

@@ -2,7 +2,6 @@ import cors from "cors";
 import express from "express";
 import { rateLimit } from "express-rate-limit";
 import helmet from "helmet";
-import { LocalDevStorageAdapter } from "./adapters/storage/storage.adapter";
 import type { Config } from "./config";
 import { IncidentEventService } from "./events/incident-events.service";
 import { errorHandler, notFound } from "./middleware/error";
@@ -29,7 +28,6 @@ export function createApp(opts: {
     opts.repo instanceof InMemoryIncidentRepository ? opts.repo : new InMemoryIncidentRepository();
   const repo = opts.repo ?? incidentRepo;
   const events = new IncidentEventService();
-  const storage = new LocalDevStorageAdapter();
   const lifecycle = new ActionLifecycleService(incidentRepo);
 
   const app = express();
@@ -46,7 +44,6 @@ export function createApp(opts: {
     repo,
     { info: (msg, meta) => console.log(msg, JSON.stringify(meta)) },
     events,
-    storage,
   );
 
   // Legacy routes (retained for backward compatibility)

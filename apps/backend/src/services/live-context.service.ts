@@ -346,6 +346,8 @@ export class LiveContextService {
       tasks.push(this.newsQuery(`"${local}" ${city} when:2d`, `Local report mentioning ${local}. Unverified; confirm with official sources.`).then(sameCity));
     }
     tasks.push(this.newsQuery(`${HAZARD} ${city} when:2d`, `City-wide report for ${city}. Unverified media report; confirm with official sources.`));
+    // Latest general headlines for the city (last 24h) so the feed is never dominated by older hazard stories.
+    tasks.push(this.newsQuery(`${city} when:1d`, `Latest report for ${city}. Unverified media report; confirm with official sources.`));
     const settled = await Promise.allSettled(tasks);
     if (settled.every((r) => r.status === "rejected")) throw new Error("news unavailable");
     const seen = new Set<string>();
@@ -357,6 +359,8 @@ export class LiveContextService {
         seen.add(k);
         return true;
       })
+      // Newest first; undated items last.
+      .sort((a, b) => (b.observedAt ? Date.parse(b.observedAt) : 0) - (a.observedAt ? Date.parse(a.observedAt) : 0))
       .slice(0, 8)
       .map((i, idx) => ({ ...i, id: `news-${idx}` }));
     if (merged.length === 0) {
