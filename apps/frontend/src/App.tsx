@@ -9,29 +9,42 @@ import { AssistantWidget } from "./components/AssistantWidget";
 import { MultimodalComposer, type ComposerSubmitPayload } from "./components/MultimodalComposer";
 import { OverviewDashboard } from "./components/OverviewDashboard";
 
+async function retryImport<T>(fn: () => Promise<T>): Promise<T> {
+  try {
+    return await fn();
+  } catch (err) {
+    const key = "lb_chunk_reloaded";
+    if (typeof window !== "undefined" && !sessionStorage.getItem(key)) {
+      sessionStorage.setItem(key, "1");
+      window.location.reload();
+    }
+    throw err;
+  }
+}
+
 const ActionCenterView = lazy(() =>
-  import("./components/ActionCenterView").then((m) => ({ default: m.ActionCenterView })),
+  retryImport(() => import("./components/ActionCenterView").then((m) => ({ default: m.ActionCenterView }))),
 );
 const AnalyticsAndHistoryView = lazy(() =>
-  import("./components/AnalyticsAndHistoryView").then((m) => ({ default: m.AnalyticsAndHistoryView })),
+  retryImport(() => import("./components/AnalyticsAndHistoryView").then((m) => ({ default: m.AnalyticsAndHistoryView }))),
 );
 const DisasterResponseView = lazy(() =>
-  import("./components/DisasterResponseView").then((m) => ({ default: m.DisasterResponseView })),
+  retryImport(() => import("./components/DisasterResponseView").then((m) => ({ default: m.DisasterResponseView }))),
 );
 const IncidentResultsPage = lazy(() =>
-  import("./components/IncidentResultsPage").then((m) => ({ default: m.IncidentResultsPage })),
+  retryImport(() => import("./components/IncidentResultsPage").then((m) => ({ default: m.IncidentResultsPage }))),
 );
 const LiveMedicalIntelligenceView = lazy(() =>
-  import("./components/LiveMedicalIntelligenceView").then((m) => ({ default: m.LiveMedicalIntelligenceView })),
+  retryImport(() => import("./components/LiveMedicalIntelligenceView").then((m) => ({ default: m.LiveMedicalIntelligenceView }))),
 );
 const SettingsAndHealthView = lazy(() =>
-  import("./components/SettingsAndHealthView").then((m) => ({ default: m.SettingsAndHealthView })),
+  retryImport(() => import("./components/SettingsAndHealthView").then((m) => ({ default: m.SettingsAndHealthView }))),
 );
 const SimplifiedEmergencyMode = lazy(() =>
-  import("./components/SimplifiedEmergencyMode").then((m) => ({ default: m.SimplifiedEmergencyMode })),
+  retryImport(() => import("./components/SimplifiedEmergencyMode").then((m) => ({ default: m.SimplifiedEmergencyMode }))),
 );
 const VerificationCenter = lazy(() =>
-  import("./components/VerificationCenter").then((m) => ({ default: m.VerificationCenter })),
+  retryImport(() => import("./components/VerificationCenter").then((m) => ({ default: m.VerificationCenter }))),
 );
 
 function ViewLoadingFallback() {
