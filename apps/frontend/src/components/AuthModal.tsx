@@ -26,7 +26,7 @@ export function AuthModal({
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [role, setRole] = useState<"citizen" | "responder">("citizen");
+  const [role, setRole] = useState<"user" | "responder">("user");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -44,12 +44,26 @@ export function AuthModal({
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    const trimmedName = name.trim();
+    const trimmedEmail = email.trim();
+    if (mode === "signup" && (trimmedName.length < 2 || trimmedName.length > 80)) {
+      return setError("Name must be between 2 and 80 characters.");
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail) || trimmedEmail.length > 120) {
+      return setError("Enter a valid email address (max 120 characters).");
+    }
+    if (mode === "signup" && (password.length < 6 || password.length > 128)) {
+      return setError("Password must be between 6 and 128 characters.");
+    }
+    if (mode === "login" && password.length === 0) {
+      return setError("Enter your password.");
+    }
     setBusy(true);
     try {
       const session =
         mode === "signup"
-          ? await signupApi({ name, email, password, role })
-          : await loginApi({ email, password });
+          ? await signupApi({ name: trimmedName, email: trimmedEmail, password, role })
+          : await loginApi({ email: trimmedEmail, password });
       onAuthenticated(session.user);
       if (!fullPage) onClose();
     } catch (err) {
@@ -213,11 +227,12 @@ export function AuthModal({
               <div>
                 <label className="block font-semibold mb-1">Account Role</label>
                 <div className="grid grid-cols-2 gap-2">
-                  {(["citizen", "responder"] as const).map((r) => (
+                  {(["user", "responder"] as const).map((r) => (
                     <button
                       key={r}
                       type="button"
                       onClick={() => setRole(r)}
+                      aria-pressed={role === r}
                       className={`rounded-xl border py-2 font-semibold capitalize flex items-center justify-center gap-1.5 ${
                         role === r ? "border-brand bg-teal-50 text-brand" : "border-[var(--lb-border)] bg-[var(--lb-bg)]"
                       }`}
@@ -227,6 +242,7 @@ export function AuthModal({
                     </button>
                   ))}
                 </div>
+                <p className="mt-2 text-xs text-[var(--lb-muted)]">{role === "user" ? "Create incidents and follow responder replies and approvals." : "Review user incidents, respond, and approve."}</p>
               </div>
             )}
 

@@ -51,6 +51,7 @@ interface AppShellProps {
   incidents: IncidentRecord[];
   onSelectIncident: (id: string) => void;
   userName?: string | null;
+  userRole?: "user" | "responder";
   onOpenAuth?: () => void;
   children: ReactNode;
 }
@@ -74,6 +75,7 @@ export function AppShell({
   incidents,
   onSelectIncident,
   userName,
+  userRole = "user",
   onOpenAuth,
   children,
 }: AppShellProps) {
@@ -164,6 +166,15 @@ export function AppShell({
       ],
     },
   ];
+
+  if (userRole === "responder") {
+    for (const group of navGroups) {
+      group.items = group.items.filter((item) => item.id !== "new-incident");
+      for (const item of group.items) {
+        if (item.id === "overview") item.label = "Responder queue";
+      }
+    }
+  }
 
   const navItems = navGroups.flatMap((g) =>
     g.items.filter((i): i is { id: NavSection; label: string; icon: typeof LayoutDashboard } =>

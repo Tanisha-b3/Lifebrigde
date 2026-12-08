@@ -3,7 +3,7 @@ import type { Action, Priority } from "@lifebridge/shared";
 import type { PlannedAction } from "../domains/adapters";
 import type { ActionRepository } from "../repositories/memory.repository";
 
-export type Role = "citizen" | "responder" | "viewer";
+export type Role = "user" | "responder";
 export interface Principal {
   userId: string;
   role: Role;
@@ -41,7 +41,7 @@ export class ActionService {
     principal: Principal | null;
   }): ExecutionResult {
     const { principal } = args;
-    if (!principal || principal.role === "viewer") {
+    if (!principal || principal.role !== "responder") {
       throw new ForbiddenError("You are not permitted to approve actions");
     }
     const plan = this.repo.getPlan(args.incidentId);

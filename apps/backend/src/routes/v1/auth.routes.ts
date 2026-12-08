@@ -8,7 +8,7 @@ const SignupSchema = z.object({
   name: z.string().trim().min(2).max(80),
   email: z.string().trim().email().max(120),
   password: z.string().min(6).max(128),
-  role: z.enum(["citizen", "responder"]).default("citizen"),
+  role: z.enum(["user", "responder"]).default("user"),
 });
 
 const LoginSchema = z.object({

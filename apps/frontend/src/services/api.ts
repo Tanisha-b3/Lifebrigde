@@ -32,6 +32,10 @@ export interface BackendAnalyzeResponse {
 
 export interface BackendStoredIncident {
   id: string;
+  reviewStatus?: IncidentRecord["reviewStatus"];
+  responses?: IncidentRecord["responses"];
+  approvedBy?: string;
+  approvedAt?: string;
   ownerId: string;
   title: string;
   domain: "medical" | "disaster";
@@ -85,7 +89,7 @@ export interface AuthUser {
   id: string;
   name: string;
   email: string;
-  role: "citizen" | "responder" | "viewer";
+  role: "user" | "responder";
 }
 
 export interface AuthSession {
@@ -98,7 +102,11 @@ const AUTH_STORAGE_KEY = "lifebridge_auth_session";
 export function getAuthSession(): AuthSession | null {
   try {
     const raw = localStorage.getItem(AUTH_STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as AuthSession) : null;
+    if (!raw) return null;
+    const session = JSON.parse(raw) as AuthSession;
+    if ((session.user.role as string) === "citizen") session.user.role = "user";
+    if (session.user.role !== "user" && session.user.role !== "responder") return null;
+    return session;
   } catch {
     return null;
   }
@@ -115,14 +123,14 @@ export function setAuthSession(session: AuthSession | null) {
 
 function getAuthHeader(): string {
   const s = getAuthSession();
-  return s?.token ? `Bearer ${s.token}` : "Bearer citizen:demo-user";
+  return s?.token ? `Bearer ${s.token}` : "Bearer user:demo-user";
 }
 
 export async function signupApi(input: {
   name: string;
   email: string;
   password: string;
-  role: "citizen" | "responder";
+  role: "user" | "responder";
 }): Promise<AuthSession> {
   const res = await fetch(apiUrl("/api/v1/auth/signup"), {
     method: "POST",
@@ -152,6 +160,10 @@ export async function loginApi(input: { email: string; password: string }): Prom
 export function mapStoredIncidentToUi(inc: BackendStoredIncident): IncidentRecord {
   return {
     id: inc.id,
+    reviewStatus: inc.reviewStatus ?? "pending",
+    responses: inc.responses ?? [],
+    approvedBy: inc.approvedBy,
+    approvedAt: inc.approvedAt,
     title: inc.title,
     category: inc.domain,
     priority: inc.priority,
@@ -255,6 +267,25 @@ export async function fetchIncidentsApi(): Promise<IncidentRecord[]> {
   if (!res.ok) throw new Error(`Failed to fetch incidents (${res.status})`);
   const data = (await res.json()) as { items: BackendStoredIncident[] };
   return data.items.map(mapStoredIncidentToUi);
+}
+
+export async function respondToIncidentApi(incidentId: string, message: string): Promise<IncidentRecord> {
+  return updateIncidentReview(incidentId, "responses", { message });
+}
+
+export async function approveIncidentApi(incidentId: string): Promise<IncidentRecord> {
+  return updateIncidentReview(incidentId, "approve", {});
+}
+
+async function updateIncidentReview(incidentId: string, operation: string, body: object): Promise<IncidentRecord> {
+  const res = await fetch(apiUrl(`/api/v1/incidents/${encodeURIComponent(incidentId)}/${operation}`), {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: getAuthHeader() },
+    body: JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.message ?? data.error ?? `Request failed (${res.status})`);
+  return mapStoredIncidentToUi(data as BackendStoredIncident);
 }
 
 export interface LiveContextResponse {

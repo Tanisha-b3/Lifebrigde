@@ -8,7 +8,7 @@ declare module "express-serve-static-core" {
   }
 }
 
-const ROLES: Role[] = ["citizen", "responder", "viewer"];
+const ROLES: Role[] = ["user", "responder"];
 
 /**
  * Supports signed session tokens ("Bearer lb.<payload>.<sig>")
@@ -36,3 +36,13 @@ export const requireAuth: RequestHandler = (req, res, next) => {
   if (!req.principal) return res.status(401).json({ error: "unauthenticated" });
   next();
 };
+
+export function requireRole(role: Role): RequestHandler {
+  return (req, res, next) => {
+    if (!req.principal) return res.status(401).json({ error: "unauthenticated" });
+    if (req.principal.role !== role) {
+      return res.status(403).json({ error: "forbidden", message: `Only ${role}s can perform this action` });
+    }
+    next();
+  };
+}

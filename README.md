@@ -41,6 +41,18 @@ d:\Hackathon
 
 ## Local Development Setup
 
+### User and responder workflow
+
+Choose **User** or **Responder** when creating an account. Existing citizen accounts become users.
+
+1. Sign in as a user and create an incident. Users can see their own incidents and responder updates.
+2. Sign in with a separate responder account. The responder queue lists incidents awaiting review.
+3. Open an incident and send a response, then select **Approve incident**. Replies and approval details are visible to the reporting user and refresh automatically.
+
+Only responders can approve incidents or manage action approvals/execution. Incident approval records a review; it does not dispatch services or automatically execute actions. Offline fallback reports are marked **Not submitted** and must be submitted when connected.
+
+The API requires an authenticated user for `POST /api/v1/incidents` (including the legacy analysis endpoint). Responders use `POST /api/v1/incidents/:id/responses` with `{ "message": "..." }`, followed by `POST /api/v1/incidents/:id/approve`. Responses and approval metadata use the existing incident persistence; configure `DATABASE_URL` to retain them across server restarts. Without it, data remains in memory.
+
 ### 1. Prerequisites
 - **Node.js 22+** and **npm 10+**
 - Optional for live AI & persistence: a **Gemini API key** (`GEMINI_API_KEY`) and a **Neon Postgres** connection string (`DATABASE_URL`).

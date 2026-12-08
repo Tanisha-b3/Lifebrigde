@@ -10,7 +10,7 @@ datasource db {
 model User {
   id               String     @id @default(cuid())
   externalId       String     @unique
-  role             String     @default("citizen")
+  role             String     @default("user")
   preferredLang    String     @default("en")
   highContrast     Boolean    @default(false)
   createdAt        DateTime   @default(now())

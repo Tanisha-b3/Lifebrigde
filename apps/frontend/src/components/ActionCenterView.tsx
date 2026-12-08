@@ -28,6 +28,7 @@ import type { ActionExecutionStatus, IncidentRecord } from "../types/incident";
 import { useDialog } from "./incident/useDialog";
 
 interface ActionCenterViewProps {
+  canManage?: boolean;
   incidents: IncidentRecord[];
   onApproveAction: (incidentId: string, actionId: string) => void;
   onExecuteAction?: (incidentId: string, actionId: string) => void;
@@ -35,7 +36,7 @@ interface ActionCenterViewProps {
 
 type TabKey = "attention" | "approval" | "progress" | "completed" | "failed";
 
-export function ActionCenterView({ incidents, onApproveAction, onExecuteAction }: ActionCenterViewProps) {
+export function ActionCenterView({ incidents, onApproveAction, onExecuteAction, canManage = false }: ActionCenterViewProps) {
   const [tab, setTab] = useState<TabKey>("attention");
   const [viewMode, setViewMode] = useState<"kanban" | "table">("kanban");
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -107,7 +108,7 @@ export function ActionCenterView({ incidents, onApproveAction, onExecuteAction }
             <span>Action Center</span>
           </h1>
           <p className="text-xs text-[var(--lb-muted)]">
-            Track, approve and manage human-in-the-loop emergency actions across all incidents.
+            {canManage ? "Review and approve emergency actions across user incidents." : "Track your actions. Responders handle approvals and updates."}
           </p>
         </div>
         <div className="inline-flex rounded-xl border border-[var(--lb-border)] bg-[var(--lb-card)] p-0.5">
@@ -182,7 +183,7 @@ export function ActionCenterView({ incidents, onApproveAction, onExecuteAction }
                       <div className="text-xs font-bold leading-snug">{a.title}</div>
                       <p className="text-[11px] text-[var(--lb-muted)] line-clamp-2">{a.reason}</p>
                       <div className="text-[10px] text-[var(--lb-muted)] pt-0.5">{a.responsible}</div>
-                      {(a.status === "recommended" || a.status === "pending_approval") && (
+                      {canManage && (a.status === "recommended" || a.status === "pending_approval") && (
                         <button
                           type="button"
                           onClick={() => onApproveAction(a.incidentId, a.id)}
@@ -191,7 +192,7 @@ export function ActionCenterView({ incidents, onApproveAction, onExecuteAction }
                           {a.sensitive ? "Approve & Prepare" : "Prepare Action"}
                         </button>
                       )}
-                      {a.status === "prepared" && onExecuteAction && (
+                      {canManage && a.status === "prepared" && onExecuteAction && (
                         <button
                           type="button"
                           onClick={() => onExecuteAction(a.incidentId, a.id)}
@@ -245,7 +246,7 @@ export function ActionCenterView({ incidents, onApproveAction, onExecuteAction }
                         <div className="text-xs text-[var(--lb-muted)]">{a.reason}</div>
                       </div>
                       <div className="flex items-center gap-2">
-                        {(a.status === "recommended" || a.status === "pending_approval") && (
+                        {canManage && (a.status === "recommended" || a.status === "pending_approval") && (
                           <button
                             type="button"
                             onClick={() => onApproveAction(a.incidentId, a.id)}
@@ -254,7 +255,7 @@ export function ActionCenterView({ incidents, onApproveAction, onExecuteAction }
                             Approve &amp; Prepare
                           </button>
                         )}
-                        {a.status === "failed" && (
+                        {canManage && a.status === "failed" && (
                           <button
                             type="button"
                             onClick={() => onApproveAction(a.incidentId, a.id)}
@@ -263,7 +264,7 @@ export function ActionCenterView({ incidents, onApproveAction, onExecuteAction }
                             <RefreshCw className="h-3 w-3" /> Retry
                           </button>
                         )}
-                        {a.status === "prepared" && onExecuteAction && (
+                        {canManage && a.status === "prepared" && onExecuteAction && (
                           <button
                             type="button"
                             onClick={() => onExecuteAction(a.incidentId, a.id)}
@@ -317,6 +318,7 @@ export function ActionCenterView({ incidents, onApproveAction, onExecuteAction }
         const selected = allActions.find((a) => a.id === drawerActionId);
         return selected ? (
           <ActionReviewDrawer
+            canManage={canManage}
             action={selected}
             onClose={() => setDrawerActionId(null)}
             onApprove={() => {
@@ -339,11 +341,13 @@ export function ActionCenterView({ incidents, onApproveAction, onExecuteAction }
 }
 
 function ActionReviewDrawer({
+  canManage,
   action,
   onClose,
   onApprove,
   onExecute,
 }: {
+  canManage: boolean;
   action: IncidentRecord["actions"][number] & { incidentId: string; incidentTitle: string };
   onClose: () => void;
   onApprove: () => void;
@@ -430,12 +434,12 @@ function ActionReviewDrawer({
           <button type="button" onClick={onClose} className="rounded-xl border border-[var(--lb-border)] px-4 py-2 text-xs font-semibold">
             Close
           </button>
-          {(action.status === "recommended" || action.status === "pending_approval") && (
+          {canManage && (action.status === "recommended" || action.status === "pending_approval") && (
             <button type="button" onClick={onApprove} className="rounded-xl bg-brand text-white px-4 py-2 text-xs font-semibold hover:bg-teal-700">
               {action.sensitive ? "Approve & Prepare" : "Prepare Action"}
             </button>
           )}
-          {action.status === "prepared" && onExecute && (
+          {canManage && action.status === "prepared" && onExecute && (
             <button type="button" onClick={onExecute} className="rounded-xl bg-teal text-white px-4 py-2 text-xs font-semibold hover:opacity-90">
               Mark Completed
             </button>

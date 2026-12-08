@@ -66,14 +66,14 @@ describe("assistant chat", () => {
     const app = appWith(spy as never);
     const created = await app
       .post("/api/v1/incidents")
-      .set({ authorization: "Bearer citizen:owner" })
+      .set({ authorization: "Bearer user:owner" })
       .send({ text: "Papa ko chest mein dard hai", consentToProcess: true });
     const id = created.body.incident_id as string;
     await chat(app, "what next?", { incidentId: id });
     expect(seen).not.toContain("Current incident context");
     await app
       .post("/api/v1/assistant/chat")
-      .set({ authorization: "Bearer citizen:owner" })
+      .set({ authorization: "Bearer user:owner" })
       .send({ messages: [{ role: "user", content: "what next?" }], incidentId: id });
     expect(seen).toContain("Current incident context");
   });

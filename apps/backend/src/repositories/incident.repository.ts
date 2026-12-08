@@ -85,6 +85,10 @@ export interface StoredIncident {
   facts: StoredFact[];
   contradictions: StoredContradiction[];
   actions: ManagedAction[];
+  reviewStatus?: "pending" | "responded" | "approved";
+  responses?: { id: string; responderId: string; message: string; createdAt: string }[];
+  approvedBy?: string;
+  approvedAt?: string;
 }
 
 export function mapActionToLifecycle(a: Action): ActionLifecycleStatus {
@@ -134,7 +138,7 @@ export class InMemoryIncidentRepository implements ActionRepository {
 
   listIncidents(opts?: { ownerId?: string; role?: string; limit?: number; offset?: number }) {
     const all = Array.from(this.incidents.values())
-      .filter((i) => !opts?.ownerId || opts.role === "responder" || opts.role === "admin" || i.ownerId === opts.ownerId)
+      .filter((i) => !opts?.ownerId || opts.role === "responder" || i.ownerId === opts.ownerId)
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     const offset = opts?.offset ?? 0;
     const limit = opts?.limit ?? 20;
@@ -157,7 +161,7 @@ export class InMemoryIncidentRepository implements ActionRepository {
   listActions(opts?: { ownerId?: string; role?: string; status?: ActionLifecycleStatus }) {
     const rows: (ManagedAction & { incidentTitle: string })[] = [];
     for (const inc of this.incidents.values()) {
-      if (opts?.ownerId && opts.role !== "responder" && opts.role !== "admin" && inc.ownerId !== opts.ownerId) {
+      if (opts?.ownerId && opts.role !== "responder" && inc.ownerId !== opts.ownerId) {
         continue;
       }
       for (const action of inc.actions) {

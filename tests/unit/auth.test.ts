@@ -13,7 +13,7 @@ describe("AuthService (signup, login & HMAC session tokens)", () => {
       name: "Aarav Sharma",
       email: "aarav@example.com",
       password: "strong-password-123",
-      role: "citizen",
+      role: "user",
     });
 
     expect(res.user.email).toBe("aarav@example.com");
@@ -21,7 +21,7 @@ describe("AuthService (signup, login & HMAC session tokens)", () => {
 
     const verified = verifySessionToken(res.token);
     expect(verified?.id).toBe(res.user.id);
-    expect(verified?.role).toBe("citizen");
+    expect(verified?.role).toBe("user");
   });
 
   it("rejects duplicate email signup and invalid login passwords", () => {

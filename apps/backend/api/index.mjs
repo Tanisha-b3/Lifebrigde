@@ -203,7 +203,7 @@ var ActionService = class {
   /** Executes a sensitive action only after an explicit, authorised, idempotent approval. */
   approve(args) {
     const { principal } = args;
-    if (!principal || principal.role === "viewer") {
+    if (!principal || principal.role !== "responder") {
       throw new ForbiddenError("You are not permitted to approve actions");
     }
     const plan = this.repo.getPlan(args.incidentId);
@@ -237,7 +237,7 @@ var ActionLifecycleService = class {
   }
   repo;
   assertAuthorized(ownerId, principal) {
-    if (!principal || principal.role === "viewer") {
+    if (!principal || principal.role !== "responder") {
       throw new ForbiddenError("You are not permitted to manage actions");
     }
     if (ownerId !== principal.userId && principal.role !== "responder") {
@@ -884,7 +884,7 @@ var InMemoryIncidentRepository = class {
     return this.incidents.get(id);
   }
   listIncidents(opts) {
-    const all = Array.from(this.incidents.values()).filter((i) => !opts?.ownerId || opts.role === "responder" || opts.role === "admin" || i.ownerId === opts.ownerId).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    const all = Array.from(this.incidents.values()).filter((i) => !opts?.ownerId || opts.role === "responder" || i.ownerId === opts.ownerId).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     const offset = opts?.offset ?? 0;
     const limit = opts?.limit ?? 20;
     return { items: all.slice(offset, offset + limit), total: all.length };
@@ -903,7 +903,7 @@ var InMemoryIncidentRepository = class {
   listActions(opts) {
     const rows = [];
     for (const inc of this.incidents.values()) {
-      if (opts?.ownerId && opts.role !== "responder" && opts.role !== "admin" && inc.ownerId !== opts.ownerId) {
+      if (opts?.ownerId && opts.role !== "responder" && inc.ownerId !== opts.ownerId) {
         continue;
       }
       for (const action of inc.actions) {
@@ -1308,6 +1308,8 @@ var Orchestrator = class {
           domain,
           priority,
           status: "ready",
+          reviewStatus: "pending",
+          responses: [],
           location: req.location ?? extraction?.location ?? void 0,
           summary: extraction?.summary || req.text.slice(0, 300),
           immediateGuidance: guidance,
@@ -1449,7 +1451,7 @@ var ApproveParamsSchema = z2.object({
 var analyzeController = (orchestrator) => async (req, res, next) => {
   try {
     const body = AnalyzeRequestSchema.parse(req.body);
-    const ownerId = req.principal?.userId ?? "anonymous";
+    const ownerId = req.principal.userId;
     res.json(await orchestrator.analyze(body, ownerId));
   } catch (e) {
     next(e);
@@ -1509,9 +1511,11 @@ function verifySessionToken(token) {
   try {
     const parsed = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
     if (!parsed.sub || !parsed.role || !parsed.exp || parsed.exp < Date.now()) return null;
+    const role = parsed.role === "citizen" ? "user" : parsed.role;
+    if (role !== "user" && role !== "responder") return null;
     return {
       id: parsed.sub,
-      role: parsed.role,
+      role,
       name: parsed.name ?? "User",
       email: parsed.email ?? ""
     };
@@ -1528,6 +1532,10 @@ var AuthService = class {
     this.persistence = persistence;
     if (persistence) {
       for (const u of persistence.listUsers()) {
+        if (u.role === "citizen" || u.role === "viewer") {
+          u.role = "user";
+          persistence.saveUser(u);
+        }
         this.usersByEmail.set(u.email, u);
       }
     }
@@ -1543,7 +1551,7 @@ var AuthService = class {
       id: `usr_${randomUUID7().slice(0, 8)}`,
       name: args.name.trim(),
       email,
-      role: args.role ?? "citizen",
+      role: args.role ?? "user",
       passwordHash: hashPassword(args.password),
       createdAt: (/* @__PURE__ */ new Date()).toISOString()
     };
@@ -1564,7 +1572,7 @@ var AuthService = class {
 };
 
 // src/middleware/auth.ts
-var ROLES = ["citizen", "responder", "viewer"];
+var ROLES = ["user", "responder"];
 var authenticate = (req, _res, next) => {
   const header = req.header("authorization") ?? "";
   if (header.startsWith("Bearer lb.")) {
@@ -1585,6 +1593,15 @@ var requireAuth = (req, res, next) => {
   if (!req.principal) return res.status(401).json({ error: "unauthenticated" });
   next();
 };
+function requireRole(role) {
+  return (req, res, next) => {
+    if (!req.principal) return res.status(401).json({ error: "unauthenticated" });
+    if (req.principal.role !== role) {
+      return res.status(403).json({ error: "forbidden", message: `Only ${role}s can perform this action` });
+    }
+    next();
+  };
+}
 
 // src/routes/openapi.ts
 var openApiSpec = {
@@ -1659,7 +1676,7 @@ function buildRouter(orchestrator, actions) {
   );
   r.get("/health", (_req, res) => res.json({ status: "ok" }));
   r.get("/openapi.json", (_req, res) => res.json(openApiSpec));
-  r.post("/api/incidents/analyze", analyzeController(orchestrator));
+  r.post("/api/incidents/analyze", requireRole("user"), analyzeController(orchestrator));
   r.post(
     "/api/incidents/:incidentId/actions/:actionId/approve",
     requireAuth,
@@ -2786,7 +2803,7 @@ var SignupSchema = z7.object({
   name: z7.string().trim().min(2).max(80),
   email: z7.string().trim().email().max(120),
   password: z7.string().min(6).max(128),
-  role: z7.enum(["citizen", "responder"]).default("citizen")
+  role: z7.enum(["user", "responder"]).default("user")
 });
 var LoginSchema = z7.object({
   email: z7.string().trim().email().max(120),
@@ -2943,12 +2960,13 @@ var LocationPatchSchema = z9.object({ location: z9.string().trim().min(1).max(20
 var ContradictionResolveSchema = z9.object({ note: z9.string().trim().min(1).max(300) });
 var AnswerSchema = z9.object({ field: z9.string().min(1).max(60), answer: z9.string().min(1).max(500) });
 var ReplanSchema = z9.object({ updateText: z9.string().min(1).max(1e3) });
+var ResponseSchema = z9.object({ message: z9.string().trim().min(1).max(2e3) });
 function buildIncidentsRouter(deps) {
   const r = Router6();
-  r.post("/incidents", async (req, res, next) => {
+  r.post("/incidents", requireRole("user"), async (req, res, next) => {
     try {
       const body = AnalyzeRequestSchema.parse(req.body);
-      const ownerId = req.principal?.userId ?? "anonymous";
+      const ownerId = req.principal.userId;
       const asyncMode = req.query.async === "true";
       if (asyncMode) {
         const incidentId = `LB-${randomUUID8().slice(0, 8).toUpperCase()}`;
@@ -2979,6 +2997,37 @@ function buildIncidentsRouter(deps) {
   r.get("/incidents/:id", requireAuth, (req, res, next) => {
     try {
       res.json(getAuthorizedIncident(deps.repo, req.params.id ?? "", req.principal));
+    } catch (e) {
+      next(e);
+    }
+  });
+  r.post("/incidents/:id/responses", requireRole("responder"), (req, res, next) => {
+    try {
+      const { message } = ResponseSchema.parse(req.body);
+      const inc = getAuthorizedIncident(deps.repo, req.params.id ?? "", req.principal);
+      const response = { id: randomUUID8(), responderId: req.principal.userId, message, createdAt: (/* @__PURE__ */ new Date()).toISOString() };
+      inc.responses = [...inc.responses ?? [], response];
+      if (inc.reviewStatus !== "approved") inc.reviewStatus = "responded";
+      inc.updatedAt = response.createdAt;
+      deps.repo.appendAudit({ incidentId: inc.id, event: "RESPONDER_REPLIED", actor: response.responderId, detail: message });
+      deps.repo.saveIncident(inc);
+      res.status(201).json(inc);
+    } catch (e) {
+      next(e);
+    }
+  });
+  r.post("/incidents/:id/approve", requireRole("responder"), (req, res, next) => {
+    try {
+      const inc = getAuthorizedIncident(deps.repo, req.params.id ?? "", req.principal);
+      if (inc.reviewStatus === "approved") return res.json(inc);
+      if (!inc.responses?.length) throw new InvalidStateTransitionError("Respond to the incident before approving it");
+      inc.reviewStatus = "approved";
+      inc.approvedBy = req.principal.userId;
+      inc.approvedAt = (/* @__PURE__ */ new Date()).toISOString();
+      inc.updatedAt = inc.approvedAt;
+      deps.repo.appendAudit({ incidentId: inc.id, event: "INCIDENT_APPROVED", actor: inc.approvedBy, detail: "Incident reviewed and approved by responder" });
+      deps.repo.saveIncident(inc);
+      res.json(inc);
     } catch (e) {
       next(e);
     }
@@ -3062,6 +3111,9 @@ data: ${JSON.stringify(evt)}
   r.patch("/facts/:id", requireAuth, (req, res, next) => {
     try {
       const body = FactPatchSchema.parse(req.body);
+      const incident = deps.repo.listIncidents({ limit: Number.MAX_SAFE_INTEGER }).items.find((inc) => inc.facts.some((fact) => fact.id === req.params.id));
+      if (!incident) throw new NotFoundError("Fact not found");
+      getAuthorizedIncident(deps.repo, incident.id, req.principal);
       const updated = deps.repo.updateFact(req.params.id ?? "", body.fact, req.principal?.userId ?? "unknown");
       if (!updated) throw new NotFoundError("Fact not found");
       res.json(updated);
@@ -3072,6 +3124,9 @@ data: ${JSON.stringify(evt)}
   r.post("/contradictions/:id/resolve", requireAuth, (req, res, next) => {
     try {
       const body = ContradictionResolveSchema.parse(req.body);
+      const incident = deps.repo.listIncidents({ limit: Number.MAX_SAFE_INTEGER }).items.find((inc) => inc.contradictions.some((item) => item.id === req.params.id));
+      if (!incident) throw new NotFoundError("Contradiction not found");
+      getAuthorizedIncident(deps.repo, incident.id, req.principal);
       const resolved = deps.repo.resolveContradiction(
         req.params.id ?? "",
         body.note,

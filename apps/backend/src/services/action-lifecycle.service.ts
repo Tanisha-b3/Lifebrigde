@@ -13,7 +13,7 @@ export class ActionLifecycleService {
   constructor(private readonly repo: InMemoryIncidentRepository) {}
 
   private assertAuthorized(ownerId: string, principal: Principal | null): asserts principal is Principal {
-    if (!principal || principal.role === "viewer") {
+    if (!principal || principal.role !== "responder") {
       throw new ForbiddenError("You are not permitted to manage actions");
     }
     if (ownerId !== principal.userId && principal.role !== "responder") {

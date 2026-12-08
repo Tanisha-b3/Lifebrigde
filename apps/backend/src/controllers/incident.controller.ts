@@ -9,8 +9,7 @@ export const analyzeController =
   async (req, res, next) => {
     try {
       const body = AnalyzeRequestSchema.parse(req.body);
-      // Anonymous callers are allowed to get help; ownership is per-session id.
-      const ownerId = req.principal?.userId ?? "anonymous";
+      const ownerId = req.principal!.userId;
       res.json(await orchestrator.analyze(body, ownerId));
     } catch (e) {
       next(e);

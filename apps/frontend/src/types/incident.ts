@@ -91,6 +91,11 @@ export interface TimelineEntry {
 
 export interface IncidentRecord {
   id: string;
+  reviewStatus?: "pending" | "responded" | "approved";
+  responses?: { id: string; responderId: string; message: string; createdAt: string }[];
+  approvedBy?: string;
+  approvedAt?: string;
+  isLocalOnly?: boolean;
   title: string;
   category: Domain | "road_safety" | "fire" | "public_safety";
   priority: Priority;

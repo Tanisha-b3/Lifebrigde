@@ -8,6 +8,8 @@ import { AppShell } from "./components/AppShell";
 import { AssistantWidget } from "./components/AssistantWidget";
 import { MultimodalComposer, type ComposerSubmitPayload } from "./components/MultimodalComposer";
 import { OverviewDashboard } from "./components/OverviewDashboard";
+import { IncidentReviewPanel } from "./components/IncidentReviewPanel";
+import { ResponderDashboard } from "./components/ResponderDashboard";
 
 async function retryImport<T>(fn: () => Promise<T>): Promise<T> {
   try {
@@ -96,12 +98,16 @@ function LifeBridgeWorkspace() {
   const [authMode, setAuthMode] = useState<"login" | "signup">("login");
 
   const qc = useQueryClient();
+  const isResponder = authUser?.role === "responder";
+  const incidentQueryKey = ["incidents", authUser?.id, authUser?.role];
   const [localFallbackIncidents, setLocalFallbackIncidents] = useState<IncidentRecord[]>([]);
   const incidentsQuery = useQuery({
-    queryKey: ["incidents"],
+    queryKey: incidentQueryKey,
     queryFn: fetchIncidentsApi,
     retry: 1,
-    refetchOnWindowFocus: false,
+    enabled: Boolean(authUser),
+    refetchOnWindowFocus: true,
+    refetchInterval: authUser ? 10_000 : false,
   });
 
   // Server records win; local records (offline fallback, or a just-analysed result the list
@@ -160,6 +166,10 @@ function LifeBridgeWorkspace() {
   }, [lang, theme, fontScale, reducedMotion]);
 
   async function runAnalysis(payload: ComposerSubmitPayload) {
+    if (isResponder) {
+      setActionError("Users create incidents. Open the responder queue to review them.");
+      return;
+    }
     setLastPayload(payload);
     setAnalyzing(true);
     setAnalysisError(null);
@@ -214,7 +224,7 @@ function LifeBridgeWorkspace() {
       await qc.invalidateQueries({ queryKey: ["incidents"] }).catch(() => undefined);
       // The server now owns this incident. Keeping the optimistic copy would leave a ghost with dead action IDs
       // if the (in-memory) backend later restarts.
-      if (qc.getQueryData<IncidentRecord[]>(["incidents"])?.some((i) => i.id === newRecord.id)) {
+      if (qc.getQueryData<IncidentRecord[]>(incidentQueryKey)?.some((i) => i.id === newRecord.id)) {
         setLocalFallbackIncidents((prev) => prev.filter((i) => i.id !== newRecord.id));
       }
     } catch (err) {
@@ -232,13 +242,14 @@ function LifeBridgeWorkspace() {
         error: err,
       });
 
-      setLocalFallbackIncidents((prev) => [fallbackRecord, ...prev]);
+      setLocalFallbackIncidents((prev) => [{ ...fallbackRecord, isLocalOnly: true }, ...prev]);
       setSelectedIncidentId(fallbackRecord.id);
       setAnalyzing(false);
     }
   }
 
   async function mutateAction(incidentId: string, actionId: string, mode: "approve" | "execute") {
+    if (!isResponder) throw new Error("Only responders can approve or manage actions.");
     setActionError(null);
     const apiCall = mode === "approve" ? approveActionOnlyApi : executeActionOnlyApi;
     const nextStatus = mode === "approve" ? ("prepared" as const) : ("completed" as const);
@@ -251,34 +262,24 @@ function LifeBridgeWorkspace() {
 
     try {
       await apiCall(actionId);
-      qc.setQueryData<IncidentRecord[]>(["incidents"], applyLocalStatus);
+      qc.setQueryData<IncidentRecord[]>(incidentQueryKey, applyLocalStatus);
       await qc.invalidateQueries({ queryKey: ["incidents"] });
     } catch (err) {
       const msg = err instanceof Error ? err.message : `Failed to ${mode} action`;
       if (msg.includes("(401)")) {
         setAuthSession(null);
-        if (authUser?.id === "demo-user") {
-          try {
-            await apiCall(actionId);
-            await qc.invalidateQueries({ queryKey: ["incidents"] });
-            return;
-          } catch (retryErr) {
-            setActionError(retryErr instanceof Error ? retryErr.message : msg);
-            return;
-          }
-        }
+        setAuthUser(null);
+        setLocalFallbackIncidents([]);
+        qc.removeQueries({ queryKey: ["incidents"] });
         setAuthOpen(true);
         setActionError(`Your session expired — please sign in again to ${mode} actions.`);
-        return;
+        throw err;
       }
       if (msg.includes("(409)") || /expired|approval/i.test(msg)) {
         await qc.invalidateQueries({ queryKey: ["incidents"] });
       }
-      if (mode === "approve" && localFallbackIncidents.some((i) => i.id === incidentId)) {
-        setLocalFallbackIncidents((prev) => applyLocalStatus(prev) ?? prev);
-      } else {
-        setActionError(msg);
-      }
+      setActionError(msg);
+      throw err;
     }
   }
 
@@ -375,11 +376,14 @@ function LifeBridgeWorkspace() {
           }}
           onExperienceDemo={() => {
             setAuthSession(null);
+            qc.removeQueries({ queryKey: ["incidents"] });
+            setLocalFallbackIncidents([]);
+            setActiveNav("overview");
             setAuthUser({
               id: "demo-user",
               name: "Demo Judge",
               email: "demo@lifebridge.local",
-              role: "citizen",
+              role: "user",
             });
             setSelectedIncidentId(null);
             void qc.invalidateQueries({ queryKey: ["incidents"] });
@@ -394,6 +398,9 @@ function LifeBridgeWorkspace() {
           onClose={() => setAuthOpen(false)}
           onOpenEmergencyMode={() => setSimplifiedMode(true)}
           onAuthenticated={(u) => {
+            qc.removeQueries({ queryKey: ["incidents"] });
+            setLocalFallbackIncidents([]);
+            setActiveNav("overview");
             setAuthUser(u);
             setAuthOpen(false);
             setSelectedIncidentId(null);
@@ -437,8 +444,14 @@ function LifeBridgeWorkspace() {
         setActiveNav("overview");
       }}
       userName={authUser?.name ?? null}
+      userRole={authUser.role}
       onOpenAuth={() => setAuthOpen(true)}
     >
+      <p className="mb-4 text-xs font-semibold text-[var(--lb-muted)]">{isResponder ? "Responder · Respond to and approve incidents" : "User · Create incidents and track responder updates"}</p>
+      {selectedIncident && <IncidentReviewPanel key={selectedIncident.id} incident={selectedIncident} isResponder={isResponder} onUpdated={(updated) => {
+        qc.setQueryData<IncidentRecord[]>(incidentQueryKey, (previous) => previous?.map((inc) => inc.id === updated.id ? updated : inc));
+        void qc.invalidateQueries({ queryKey: ["incidents"] });
+      }} />}
       {actionError && (
         <div role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-medium text-critical">
           {actionError}
@@ -460,6 +473,7 @@ function LifeBridgeWorkspace() {
           />
         ) : selectedIncident ? (
           <IncidentResultsPage
+            canApprove={isResponder}
             lang={lang}
             incident={selectedIncident}
             onBack={() => setSelectedIncidentId(null)}
@@ -472,6 +486,8 @@ function LifeBridgeWorkspace() {
               setActiveNav("verification");
             }}
           />
+        ) : isResponder && (activeNav === "overview" || activeNav === "new-incident") ? (
+          <ResponderDashboard incidents={incidents} onViewIncident={setSelectedIncidentId} loading={incidentsQuery.isLoading} error={incidentsQuery.isError} onRefresh={() => { void incidentsQuery.refetch(); }} />
         ) : activeNav === "overview" ? (
           <OverviewDashboard
             lang={lang}
@@ -513,9 +529,10 @@ function LifeBridgeWorkspace() {
           />
         ) : activeNav === "action-center" ? (
           <ActionCenterView
+            canManage={isResponder}
             incidents={incidents}
-            onApproveAction={handleApproveAction}
-            onExecuteAction={handleExecuteAction}
+            onApproveAction={(incidentId, actionId) => { void handleApproveAction(incidentId, actionId).catch(() => undefined); }}
+            onExecuteAction={(incidentId, actionId) => { void handleExecuteAction(incidentId, actionId).catch(() => undefined); }}
           />
         ) : activeNav === "verification" ? (
           <VerificationCenter
@@ -556,6 +573,13 @@ function LifeBridgeWorkspace() {
         onClose={() => setAuthOpen(false)}
         onAuthenticated={(u) => {
           if (!u) setAuthSession(null);
+          abortRef.current?.abort();
+          setAnalyzing(false);
+          qc.removeQueries({ queryKey: ["incidents"] });
+          setLocalFallbackIncidents([]);
+          setVerificationIncidentId(null);
+          setActionError(null);
+          setActiveNav("overview");
           setAuthUser(u);
           setSelectedIncidentId(null);
           void qc.invalidateQueries({ queryKey: ["incidents"] });

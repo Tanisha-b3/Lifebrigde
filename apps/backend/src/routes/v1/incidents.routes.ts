@@ -6,7 +6,8 @@ import { replanAdaptiveActions } from "../../ai/intelligence/adaptive-planning.s
 import { reasonAcrossEvidence } from "../../ai/intelligence/evidence-reasoning.service";
 import { generateFollowUpQuestions } from "../../ai/intelligence/followup.service";
 import { retrieveGroundedGuidance } from "../../ai/rag/knowledge-base";
-import { requireAuth } from "../../middleware/auth";
+import { requireAuth, requireRole } from "../../middleware/auth";
+import { InvalidStateTransitionError } from "../../services/action-lifecycle.service";
 import { NotFoundError } from "../../services/action.service";
 import { getAuthorizedIncident, type V1RouterDeps } from "./types";
 
@@ -15,14 +16,15 @@ const LocationPatchSchema = z.object({ location: z.string().trim().min(1).max(20
 const ContradictionResolveSchema = z.object({ note: z.string().trim().min(1).max(300) });
 const AnswerSchema = z.object({ field: z.string().min(1).max(60), answer: z.string().min(1).max(500) });
 const ReplanSchema = z.object({ updateText: z.string().min(1).max(1000) });
+const ResponseSchema = z.object({ message: z.string().trim().min(1).max(2000) });
 
 export function buildIncidentsRouter(deps: V1RouterDeps): Router {
   const r = Router();
 
-  r.post("/incidents", async (req, res, next) => {
+  r.post("/incidents", requireRole("user"), async (req, res, next) => {
     try {
       const body = AnalyzeRequestSchema.parse(req.body);
-      const ownerId = req.principal?.userId ?? "anonymous";
+      const ownerId = req.principal!.userId;
       const asyncMode = req.query.async === "true";
 
       if (asyncMode) {
@@ -57,6 +59,39 @@ export function buildIncidentsRouter(deps: V1RouterDeps): Router {
   r.get("/incidents/:id", requireAuth, (req, res, next) => {
     try {
       res.json(getAuthorizedIncident(deps.repo, req.params.id ?? "", req.principal));
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  r.post("/incidents/:id/responses", requireRole("responder"), (req, res, next) => {
+    try {
+      const { message } = ResponseSchema.parse(req.body);
+      const inc = getAuthorizedIncident(deps.repo, req.params.id ?? "", req.principal);
+      const response = { id: randomUUID(), responderId: req.principal!.userId, message, createdAt: new Date().toISOString() };
+      inc.responses = [...(inc.responses ?? []), response];
+      if (inc.reviewStatus !== "approved") inc.reviewStatus = "responded";
+      inc.updatedAt = response.createdAt;
+      deps.repo.appendAudit({ incidentId: inc.id, event: "RESPONDER_REPLIED", actor: response.responderId, detail: message });
+      deps.repo.saveIncident(inc);
+      res.status(201).json(inc);
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  r.post("/incidents/:id/approve", requireRole("responder"), (req, res, next) => {
+    try {
+      const inc = getAuthorizedIncident(deps.repo, req.params.id ?? "", req.principal);
+      if (inc.reviewStatus === "approved") return res.json(inc);
+      if (!inc.responses?.length) throw new InvalidStateTransitionError("Respond to the incident before approving it");
+      inc.reviewStatus = "approved";
+      inc.approvedBy = req.principal!.userId;
+      inc.approvedAt = new Date().toISOString();
+      inc.updatedAt = inc.approvedAt;
+      deps.repo.appendAudit({ incidentId: inc.id, event: "INCIDENT_APPROVED", actor: inc.approvedBy, detail: "Incident reviewed and approved by responder" });
+      deps.repo.saveIncident(inc);
+      res.json(inc);
     } catch (e) {
       next(e);
     }
@@ -139,6 +174,9 @@ export function buildIncidentsRouter(deps: V1RouterDeps): Router {
   r.patch("/facts/:id", requireAuth, (req, res, next) => {
     try {
       const body = FactPatchSchema.parse(req.body);
+      const incident = deps.repo.listIncidents({ limit: Number.MAX_SAFE_INTEGER }).items.find((inc) => inc.facts.some((fact) => fact.id === req.params.id));
+      if (!incident) throw new NotFoundError("Fact not found");
+      getAuthorizedIncident(deps.repo, incident.id, req.principal);
       const updated = deps.repo.updateFact(req.params.id ?? "", body.fact, req.principal?.userId ?? "unknown");
       if (!updated) throw new NotFoundError("Fact not found");
       res.json(updated);
@@ -150,6 +188,9 @@ export function buildIncidentsRouter(deps: V1RouterDeps): Router {
   r.post("/contradictions/:id/resolve", requireAuth, (req, res, next) => {
     try {
       const body = ContradictionResolveSchema.parse(req.body);
+      const incident = deps.repo.listIncidents({ limit: Number.MAX_SAFE_INTEGER }).items.find((inc) => inc.contradictions.some((item) => item.id === req.params.id));
+      if (!incident) throw new NotFoundError("Contradiction not found");
+      getAuthorizedIncident(deps.repo, incident.id, req.principal);
       const resolved = deps.repo.resolveContradiction(
         req.params.id ?? "",
         body.note,

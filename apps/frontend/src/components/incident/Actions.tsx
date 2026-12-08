@@ -52,6 +52,7 @@ const TONE_ICON: Record<string, LucideIcon> = { amber: Clock, teal: Zap, green: 
 /* ---------------------------------------------------------------- card */
 
 export function ResponseActionCard({
+  canApprove = false,
   lang,
   action,
   index,
@@ -63,6 +64,7 @@ export function ResponseActionCard({
   onSelect,
   onPrimary,
 }: {
+  canApprove?: boolean;
   lang: Lang;
   action: IncidentAction;
   index: number;
@@ -133,6 +135,8 @@ export function ResponseActionCard({
             <Check className="h-3.5 w-3.5" aria-hidden="true" />
             {lang === "hi" ? "तैयार — मैन्युअल रूप से साझा करें" : "Prepared — ready for you to share manually"}
           </p>
+        ) : !canApprove ? (
+          <p className="text-xs text-slate-300">Only responders can approve and prepare this action.</p>
         ) : (
           <button
             type="button"
@@ -153,6 +157,7 @@ export function ResponseActionCard({
 /* ---------------------------------------------------------------- panel */
 
 export function ResponseActionPanel({
+  canApprove = false,
   lang,
   incident,
   selectedActionId,
@@ -162,6 +167,7 @@ export function ResponseActionPanel({
   onPrimary,
   className = "",
 }: {
+  canApprove?: boolean;
   lang: Lang;
   incident: IncidentRecord;
   selectedActionId: string | null;
@@ -208,6 +214,7 @@ export function ResponseActionPanel({
               busy={busyId === a.id}
               onSelect={() => onSelect(a.id)}
               onPrimary={() => onPrimary(a)}
+              canApprove={canApprove}
             />
           );
         })}

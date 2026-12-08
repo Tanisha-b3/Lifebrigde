@@ -286,6 +286,8 @@ export class Orchestrator {
           domain,
           priority,
           status: "ready",
+          reviewStatus: "pending",
+          responses: [],
           location: req.location ?? extraction?.location ?? undefined,
           summary: extraction?.summary || req.text.slice(0, 300),
           immediateGuidance: guidance,

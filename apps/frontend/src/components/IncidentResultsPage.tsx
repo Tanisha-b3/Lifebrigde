@@ -33,6 +33,7 @@ import { IncidentReportPreview, IncidentTimeline } from "./incident/TimelineAndR
 import { VerificationBadge } from "./StatusBadges";
 
 interface IncidentResultsPageProps {
+  canApprove?: boolean;
   lang: Lang;
   incident: IncidentRecord;
   onBack: () => void;
@@ -73,6 +74,7 @@ function bannerLine(lang: Lang, ids: Set<string>, effective: string): string {
 }
 
 export function IncidentResultsPage({
+  canApprove = false,
   lang,
   incident,
   onBack,
@@ -226,15 +228,19 @@ export function IncidentResultsPage({
   }
 
   async function runAction(action: IncidentAction) {
+    if (!canApprove) return;
     setBusyId(action.id);
     try {
       await onApproveAction(incident.id, action.id);
       setAnnounce(`${action.title} marked prepared. Nothing was dispatched; share it manually.`);
+    } catch (error) {
+      setAnnounce(error instanceof Error ? error.message : "Approval failed");
     } finally {
       setBusyId(null);
     }
   }
   function onPrimary(action: IncidentAction) {
+    if (!canApprove) return;
     if (action.sensitive) setApproving(action);
     else void runAction(action);
   }
@@ -321,6 +327,7 @@ export function IncidentResultsPage({
 
   const actionPanel = (
     <ResponseActionPanel
+      canApprove={canApprove}
       lang={lang}
       incident={incident}
       selectedActionId={selectedActionId}

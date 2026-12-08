@@ -66,15 +66,17 @@ export function verifySessionToken(token: string): PublicUser | null {
   try {
     const parsed = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as {
       sub?: string;
-      role?: Role;
+      role?: string;
       name?: string;
       email?: string;
       exp?: number;
     };
     if (!parsed.sub || !parsed.role || !parsed.exp || parsed.exp < Date.now()) return null;
+    const role = parsed.role === "citizen" ? "user" : parsed.role;
+    if (role !== "user" && role !== "responder") return null;
     return {
       id: parsed.sub,
-      role: parsed.role,
+      role,
       name: parsed.name ?? "User",
       email: parsed.email ?? "",
     };
@@ -97,12 +99,17 @@ export class AuthService {
   constructor(private persistence?: UserPersistence) {
     if (persistence) {
       for (const u of persistence.listUsers()) {
+        // Preserve existing reporter accounts after the role rename.
+        if ((u.role as string) === "citizen" || (u.role as string) === "viewer") {
+          u.role = "user";
+          persistence.saveUser(u);
+        }
         this.usersByEmail.set(u.email, u);
       }
     }
   }
 
-  signup(args: { name: string; email: string; password: string; role?: "citizen" | "responder" }) {
+  signup(args: { name: string; email: string; password: string; role?: "user" | "responder" }) {
     const email = args.email.trim().toLowerCase();
     if (this.usersByEmail.has(email)) {
       throw new AuthConflictError("An account with this email already exists");
@@ -111,7 +118,7 @@ export class AuthService {
       id: `usr_${randomUUID().slice(0, 8)}`,
       name: args.name.trim(),
       email,
-      role: args.role ?? "citizen",
+      role: args.role ?? "user",
       passwordHash: hashPassword(args.password),
       createdAt: new Date().toISOString(),
     };

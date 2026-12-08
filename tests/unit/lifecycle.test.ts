@@ -64,7 +64,7 @@ describe("ActionLifecycleService & allowlisted adapters", () => {
     const repo = new InMemoryIncidentRepository();
     seedIncident(repo);
     const svc = new ActionLifecycleService(repo);
-    await expect(svc.execute("act-1", { userId: "user-1", role: "citizen" })).rejects.toThrow(
+    await expect(svc.execute("act-1", { userId: "responder-1", role: "responder" })).rejects.toThrow(
       InvalidStateTransitionError,
     );
   });
@@ -73,14 +73,14 @@ describe("ActionLifecycleService & allowlisted adapters", () => {
     const repo = new InMemoryIncidentRepository();
     seedIncident(repo);
     const svc = new ActionLifecycleService(repo);
-    expect(() => svc.approve("act-1", { userId: "user-2", role: "citizen" })).toThrow(ForbiddenError);
+    expect(() => svc.approve("act-1", { userId: "user-2", role: "user" })).toThrow(ForbiddenError);
   });
 
   it("approves, executes once, and prevents duplicate execution via idempotency key", async () => {
     const repo = new InMemoryIncidentRepository();
     seedIncident(repo);
     const svc = new ActionLifecycleService(repo);
-    const principal = { userId: "user-1", role: "citizen" as const };
+    const principal = { userId: "responder-1", role: "responder" as const };
 
     const approved = svc.approve("act-1", principal);
     expect(approved.lifecycleStatus).toBe("APPROVED");
@@ -97,7 +97,7 @@ describe("ActionLifecycleService & allowlisted adapters", () => {
     const repo = new InMemoryIncidentRepository();
     seedIncident(repo);
     const svc = new ActionLifecycleService(repo);
-    const principal = { userId: "user-1", role: "citizen" as const };
+    const principal = { userId: "responder-1", role: "responder" as const };
 
     svc.approve("act-1", principal);
     const updated = repo.updateFact("fact-1", "Patient takes Metformin 1000mg", "user-1");
